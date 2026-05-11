@@ -41,6 +41,11 @@ export default function Hero({ dict }: { dict: any }) {
     return () => { isMounted = false; };
   }, []);
 
+  const handleInstall = () => {
+    const cwsUrl = process.env.NEXT_PUBLIC_CWS_URL || '#'
+    window.location.href = cwsUrl
+  }
+
   return (
     <section className="pt-32 pb-16 lg:pt-40 lg:pb-24 overflow-hidden relative">
         <div className="absolute inset-0 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-20 brightness-100 contrast-150 pointer-events-none mix-blend-overlay"></div>
@@ -67,7 +72,7 @@ export default function Hero({ dict }: { dict: any }) {
                         {dict.desc}
                     </p>
                     <div className="flex flex-col sm:flex-row items-center gap-4 justify-center lg:justify-start">
-                        <button className="btn-primary flex items-center justify-center gap-2 px-8 py-4 bg-ink text-cream text-base font-semibold rounded-lg hover:bg-accent hover:-translate-y-1 hover:shadow-lg hover:shadow-accent/20 transition-all duration-300 w-full sm:w-auto">
+                        <button onClick={handleInstall} className="btn-primary flex items-center justify-center gap-2 px-8 py-4 bg-ink text-cream text-base font-semibold rounded-lg hover:bg-accent hover:-translate-y-1 hover:shadow-lg hover:shadow-accent/20 transition-all duration-300 w-full sm:w-auto">
                             <Download className="w-5 h-5" />
                             {dict.installBtn}
                         </button>

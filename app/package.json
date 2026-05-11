@@ -30,7 +30,8 @@
   "manifest": {
     "permissions": [
       "contextMenus",
-      "storage"
+      "storage",
+      "alarms"
     ],
     "host_permissions": [
       "https://*/*"

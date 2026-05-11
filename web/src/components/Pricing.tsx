@@ -13,9 +13,20 @@ export default function Pricing({ dict, faqDict }: { dict: any, faqDict: any }) 
     }
   }
 
-  const showToast = (msg: string) => {
-    alert(msg);
-  };
+  const handleFreeCTA = () => {
+    const cwsUrl = process.env.NEXT_PUBLIC_CWS_URL || '#'
+    window.location.href = cwsUrl
+  }
+
+  const handleLifetimeCTA = () => {
+    const lsUrl = process.env.NEXT_PUBLIC_LS_LIFETIME_URL || '#'
+    window.location.href = lsUrl
+  }
+
+  const handleSyncCTA = () => {
+    // Pro Sync coming in Phase 5
+    alert('☁️ Pro Sync will be available soon.')
+  }
 
   return (
     <>
@@ -46,7 +57,7 @@ export default function Pricing({ dict, faqDict }: { dict: any, faqDict: any }) 
                               <li className="flex items-center gap-2.5 text-sm text-muted"><Check className="w-4 h-4 text-accent shrink-0" />{dict.featuresInline}</li>
                           </ul>
                           <p className="text-xs text-muted/60 mb-4">{dict.freeDesc}</p>
-                          <button onClick={() => showToast('✅ Akun gratis berhasil dibuat!')} className="w-full py-3 rounded-lg border border-sand text-ink font-medium hover:bg-cream transition-colors duration-200 text-sm">{dict.freeBtn}</button>
+                          <button onClick={handleFreeCTA} className="w-full py-3 rounded-lg border border-sand text-ink font-medium hover:bg-cream transition-colors duration-200 text-sm">{dict.freeBtn}</button>
                       </div>
                   </div>
                   <div className="reveal" style={{ transitionDelay: '0.1s' }}>
@@ -68,7 +79,7 @@ export default function Pricing({ dict, faqDict }: { dict: any, faqDict: any }) 
                               <li className="flex items-center gap-2.5 text-sm text-stone-300"><Check className="w-4 h-4 text-accent shrink-0" />{dict.featuresInline}</li>
                           </ul>
                           <p className="text-xs text-stone-500 mb-4">{dict.proLifetimeDesc}</p>
-                          <button onClick={() => showToast('💎 Lifetime Deal akan tersedia saat peluncuran.')} className="btn-primary w-full py-3 rounded-lg bg-accent text-white font-medium hover:bg-accent-dark transition-colors duration-200 text-sm">{dict.proLifetimeBtn}</button>
+                          <button onClick={handleLifetimeCTA} className="btn-primary w-full py-3 rounded-lg bg-accent text-white font-medium hover:bg-accent-dark transition-colors duration-200 text-sm">{dict.proLifetimeBtn}</button>
                       </div>
                   </div>
                   <div className="reveal" style={{ transitionDelay: '0.2s' }}>
@@ -89,7 +100,7 @@ export default function Pricing({ dict, faqDict }: { dict: any, faqDict: any }) 
                               <li className="flex items-center gap-2.5 text-sm text-muted"><Check className="w-4 h-4 text-accent shrink-0" />{dict.featuresInline}</li>
                           </ul>
                           <p className="text-xs text-muted/60 mb-4">{dict.proSyncDesc}</p>
-                          <button onClick={() => showToast('☁️ Pro Sync akan tersedia saat peluncuran.')} className="w-full py-3 rounded-lg border border-sand text-ink font-medium hover:bg-cream transition-colors duration-200 text-sm">{dict.proSyncBtn}</button>
+                          <button onClick={handleSyncCTA} className="w-full py-3 rounded-lg border border-sand text-ink font-medium hover:bg-cream transition-colors duration-200 text-sm opacity-50 cursor-not-allowed" disabled>{dict.proSyncBtn}</button>
                       </div>
                   </div>
               </div>
@@ -150,7 +161,7 @@ export default function Pricing({ dict, faqDict }: { dict: any, faqDict: any }) 
                       <h2 className="font-display text-3xl lg:text-5xl font-bold tracking-tight leading-[1.05]" dangerouslySetInnerHTML={{ __html: `${faqDict.ctaTitle1}<br/>${faqDict.ctaTitle2}` }}></h2>
                       <p className="mt-4 text-stone-400 text-lg max-w-md mx-auto">{faqDict.ctaDesc}</p>
                       <div className="mt-8">
-                          <button onClick={() => showToast('🚀 Extension sedang dalam review Chrome Web Store. Daftar untuk notifikasi!')} className="btn-primary px-8 py-4 bg-accent text-white font-display font-medium rounded-md hover:bg-accent-dark transition-colors duration-300 inline-flex items-center gap-2 text-lg">
+                          <button onClick={handleFreeCTA} className="btn-primary px-8 py-4 bg-accent text-white font-display font-medium rounded-md hover:bg-accent-dark transition-colors duration-300 inline-flex items-center gap-2 text-lg">
                               <Download className="w-5 h-5" />
                               {faqDict.ctaBtn}
                           </button>

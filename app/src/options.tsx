@@ -3,7 +3,7 @@ import { useStorage } from "@plasmohq/storage/hook"
 import type { Snippet } from "./services/storage"
 import { Storage } from "@plasmohq/storage"
 import type { License } from "./services/license"
-import { activateStub, setLicense } from "./services/license"
+import { activate, setLicense, getDeviceId } from "./services/license"
 import "./style.css"
 
 const storage = new Storage({ area: "local" })
@@ -99,15 +99,20 @@ export default function Options() {
     setLicenseLoading(true)
     
     try {
-      const activatedLicense = await activateStub(licenseKey.trim())
+      const deviceId = await getDeviceId()
+      const activatedLicense = await activate(licenseKey.trim(), deviceId)
       setLicenseState(activatedLicense)
       setLicenseKey("")
       alert("License activated successfully!")
     } catch (err: any) {
       if (err.message === "INVALID_KEY_FORMAT") {
         setLicenseError("Invalid license key format. Expected: TXTY-XXXX-XXXX-XXXX-XXXX")
+      } else if (err.message === "DEVICE_LIMIT_REACHED") {
+        setLicenseError("Device limit reached. Please deactivate on another device first.")
+      } else if (err.message === "LICENSE_NOT_FOUND") {
+        setLicenseError("License key not found. Please check your key.")
       } else {
-        setLicenseError(err.message)
+        setLicenseError(err.message || "Activation failed. Please try again.")
       }
     } finally {
       setLicenseLoading(false)
