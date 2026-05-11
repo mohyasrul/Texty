@@ -1,7 +1,9 @@
 import { useState, useEffect } from "react"
-import { saveSnippet } from "./services/storage"
+import { saveSnippet, getSnippetCount } from "./services/storage"
 import { useStorage } from "@plasmohq/storage/hook"
 import { Storage } from "@plasmohq/storage"
+import { getLicense, FREE_SNIPPET_LIMIT } from "./services/license"
+import type { License } from "./services/license"
 import "./style.css"
 
 const storage = new Storage({ area: "local" })
@@ -12,6 +14,18 @@ export default function Popup() {
   const [content, setContent] = useState("")
   const [success, setSuccess] = useState(false)
   const [error, setError] = useState("")
+  const [snippetCount, setSnippetCount] = useState(0)
+  const [license, setLicense] = useState<License>({ tier: "free" })
+
+  useEffect(() => {
+    const loadData = async () => {
+      const count = await getSnippetCount()
+      const lic = await getLicense()
+      setSnippetCount(count)
+      setLicense(lic)
+    }
+    loadData()
+  }, [success])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -28,8 +42,16 @@ export default function Popup() {
         setSuccess(false)
       }, 3000)
     } catch (err: any) {
-      setError(err.message)
+      if (err.message === "FREE_LIMIT_REACHED") {
+        setError(`You've reached the Free limit (${FREE_SNIPPET_LIMIT} snippets). Upgrade to Pro Lifetime for unlimited snippets.`)
+      } else {
+        setError(err.message)
+      }
     }
+  }
+
+  const handleUpgrade = () => {
+    chrome.tabs.create({ url: "https://texty.app/#harga" })
   }
 
   const openOptions = () => {
@@ -53,6 +75,12 @@ export default function Popup() {
           <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
         </button>
       </div>
+
+      {license.tier === "free" && (
+        <div className="mb-4 text-xs bg-sand/30 border border-sand rounded-lg p-2.5 text-center">
+          <span className="text-muted font-medium">{snippetCount} / {FREE_SNIPPET_LIMIT} snippets</span>
+        </div>
+      )}
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
@@ -85,8 +113,17 @@ export default function Popup() {
         </div>
 
         {error && (
-          <div className="text-xs text-accent bg-accent/5 border border-accent/20 rounded-lg p-2.5 font-medium">
-            {error}
+          <div className="text-xs bg-accent/5 border border-accent/20 rounded-lg p-2.5">
+            <p className="text-accent font-medium mb-1">{error}</p>
+            {error.includes("FREE_LIMIT_REACHED") || error.includes("Free limit") ? (
+              <button
+                type="button"
+                onClick={handleUpgrade}
+                className="text-accent underline hover:no-underline text-xs font-medium"
+              >
+                Upgrade to Pro →
+              </button>
+            ) : null}
           </div>
         )}
 

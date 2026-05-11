@@ -1,4 +1,5 @@
 import { Storage } from "@plasmohq/storage"
+import { getLicense, FREE_SNIPPET_LIMIT } from "./license"
 
 export const storage = new Storage({
   area: "local"
@@ -9,6 +10,7 @@ export type Snippet = {
   shortcut: string
   content: string
   createdAt: number
+  updatedAt?: number
 }
 
 const SNIPPETS_KEY = "texty_snippets"
@@ -17,6 +19,11 @@ const PREFIX_KEY = "texty_prefix"
 export const getSnippets = async (): Promise<Snippet[]> => {
   const snippets = await storage.get<Snippet[]>(SNIPPETS_KEY)
   return snippets || []
+}
+
+export const getSnippetCount = async (): Promise<number> => {
+  const snippets = await getSnippets()
+  return snippets.length
 }
 
 export const saveSnippet = async (shortcut: string, content: string): Promise<Snippet> => {
@@ -28,11 +35,19 @@ export const saveSnippet = async (shortcut: string, content: string): Promise<Sn
     throw new Error("Shortcut already exists. Please choose a different shortcut.")
   }
 
+  // Check free tier limit
+  const license = await getLicense()
+  if (license.tier === "free" && snippets.length >= FREE_SNIPPET_LIMIT) {
+    throw new Error("FREE_LIMIT_REACHED")
+  }
+
+  const now = Date.now()
   const newSnippet: Snippet = {
     id: crypto.randomUUID(),
     shortcut,
     content,
-    createdAt: Date.now()
+    createdAt: now,
+    updatedAt: now
   }
   
   const updatedSnippets = [...snippets, newSnippet]
