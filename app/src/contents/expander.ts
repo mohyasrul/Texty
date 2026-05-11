@@ -12,6 +12,21 @@ const storage = new Storage({ area: "local" })
 let snippets: Snippet[] = []
 let prefix = ";;"
 
+// Undo buffer: stores expansion history per target
+type UndoEntry = {
+  target: EventTarget
+  originalValue: string
+  originalSelectionStart: number
+  expandedAt: number
+  // For contentEditable
+  originalTextContent?: string
+  originalOffset?: number
+  originalNode?: Node
+}
+
+const undoBuffer = new Map<EventTarget, UndoEntry>()
+const UNDO_TTL = 5000 // 5 seconds
+
 const loadData = async () => {
   const loadedSnippets = await storage.get<Snippet[]>("texty_snippets")
   if (loadedSnippets) snippets = loadedSnippets
@@ -30,6 +45,47 @@ storage.watch({
 })
 
 loadData()
+
+// Undo handler
+const handleUndoKey = (e: KeyboardEvent) => {
+  // Check for Ctrl+Z or Cmd+Z (without Shift)
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.shiftKey) {
+    const target = e.target as EventTarget
+    const entry = undoBuffer.get(target)
+    
+    if (entry && (Date.now() - entry.expandedAt < UNDO_TTL)) {
+      e.preventDefault()
+      e.stopPropagation()
+      
+      // Restore based on target type
+      if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) {
+        target.value = entry.originalValue
+        target.setSelectionRange(entry.originalSelectionStart, entry.originalSelectionStart)
+        target.dispatchEvent(new Event('input', { bubbles: true }))
+      } else if ((target as HTMLElement).isContentEditable && entry.originalNode && entry.originalTextContent !== undefined && entry.originalOffset !== undefined) {
+        // Restore contentEditable
+        entry.originalNode.textContent = entry.originalTextContent
+        
+        const selection = window.getSelection()
+        if (selection) {
+          const range = document.createRange()
+          range.setStart(entry.originalNode, entry.originalOffset)
+          range.collapse(true)
+          selection.removeAllRanges()
+          selection.addRange(range)
+        }
+        
+        ;(target as HTMLElement).dispatchEvent(new Event('input', { bubbles: true }))
+      }
+      
+      // Remove entry after undo
+      undoBuffer.delete(target)
+    }
+  }
+}
+
+// Install undo listener once
+document.addEventListener('keydown', handleUndoKey, true)
 
 const handleInput = (e: Event) => {
   const target = e.target as HTMLElement
@@ -58,6 +114,14 @@ const handleInput = (e: Event) => {
           const snippet = snippets.find(s => s.shortcut === shortcut)
           
           if (snippet) {
+            // Save undo snapshot before expansion
+            undoBuffer.set(target, {
+              target,
+              originalValue: value,
+              originalSelectionStart: selectionStart,
+              expandedAt: Date.now()
+            })
+            
             const startIndex = selectionStart - lastWord.length - 1
             const newTextBeforeCursor = value.substring(0, startIndex) + snippet.content + ' '
             
@@ -89,6 +153,17 @@ const handleInput = (e: Event) => {
             const snippet = snippets.find(s => s.shortcut === shortcut)
             
             if (snippet) {
+              // Save undo snapshot before expansion (contentEditable)
+              undoBuffer.set(target, {
+                target,
+                originalValue: '', // Not used for contentEditable
+                originalSelectionStart: 0, // Not used for contentEditable
+                originalTextContent: text,
+                originalOffset: offset,
+                originalNode: node,
+                expandedAt: Date.now()
+              })
+              
               const startIndex = offset - lastWord.length - 1
               
               const range = document.createRange()
