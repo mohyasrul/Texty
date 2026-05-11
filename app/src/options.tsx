@@ -2,6 +2,8 @@ import { useState, useRef } from "react"
 import { useStorage } from "@plasmohq/storage/hook"
 import type { Snippet } from "./services/storage"
 import { Storage } from "@plasmohq/storage"
+import type { License } from "./services/license"
+import { activateStub, setLicense } from "./services/license"
 import "./style.css"
 
 const storage = new Storage({ area: "local" })
@@ -9,9 +11,13 @@ const storage = new Storage({ area: "local" })
 export default function Options() {
   const [snippets, setSnippets] = useStorage<Snippet[]>({ key: "texty_snippets", instance: storage }, [])
   const [prefix, setPrefix] = useStorage<string>({ key: "texty_prefix", instance: storage }, ";;")
+  const [license, setLicenseState] = useStorage<License>({ key: "texty_license", instance: storage }, { tier: "free" })
   const [searchTerm, setSearchTerm] = useState("")
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [showSettings, setShowSettings] = useState(false)
+  const [licenseKey, setLicenseKey] = useState("")
+  const [licenseError, setLicenseError] = useState("")
+  const [licenseLoading, setLicenseLoading] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   const filteredSnippets = snippets.filter(s => 
@@ -81,6 +87,43 @@ export default function Options() {
       if (fileInputRef.current) fileInputRef.current.value = ""
     }
     reader.readAsText(file)
+  }
+
+  const handleActivateLicense = async () => {
+    if (!licenseKey.trim()) {
+      setLicenseError("Please enter a license key")
+      return
+    }
+    
+    setLicenseError("")
+    setLicenseLoading(true)
+    
+    try {
+      const activatedLicense = await activateStub(licenseKey.trim())
+      setLicenseState(activatedLicense)
+      setLicenseKey("")
+      alert("License activated successfully!")
+    } catch (err: any) {
+      if (err.message === "INVALID_KEY_FORMAT") {
+        setLicenseError("Invalid license key format. Expected: TXTY-XXXX-XXXX-XXXX-XXXX")
+      } else {
+        setLicenseError(err.message)
+      }
+    } finally {
+      setLicenseLoading(false)
+    }
+  }
+
+  const handleDeactivateLicense = async () => {
+    if (confirm("Are you sure you want to deactivate your license? You'll revert to the Free tier.")) {
+      await setLicense({ tier: "free" })
+      setLicenseState({ tier: "free" })
+    }
+  }
+
+  const maskLicenseKey = (key: string) => {
+    if (key.length <= 8) return key
+    return key.substring(0, 4) + "..." + key.substring(key.length - 4)
   }
 
   const selectedSnippet = snippets.find(s => s.id === selectedId)
@@ -209,7 +252,81 @@ export default function Options() {
             </div>
             
             <div className="p-6 space-y-6 overflow-y-auto">
+              {/* License Section */}
               <div>
+                <h3 className="text-sm font-semibold text-ink mb-3 uppercase tracking-wider">License</h3>
+                <div className="mb-3">
+                  <span className="text-xs text-muted">Current tier: </span>
+                  <span className={`inline-block px-2 py-1 rounded-md text-xs font-mono font-semibold ${
+                    license.tier === "free" 
+                      ? "bg-sand border border-sand text-muted" 
+                      : license.tier === "lifetime"
+                      ? "bg-ink text-cream border border-ink"
+                      : "bg-accent text-white border border-accent"
+                  }`}>
+                    {license.tier.toUpperCase()}
+                  </span>
+                </div>
+
+                {license.tier === "free" ? (
+                  <div className="space-y-3">
+                    <input
+                      type="text"
+                      value={licenseKey}
+                      onChange={(e) => setLicenseKey(e.target.value.toUpperCase())}
+                      placeholder="TXTY-XXXX-XXXX-XXXX-XXXX"
+                      className="w-full bg-cream border border-sand rounded-xl px-4 py-2.5 font-mono text-sm focus:outline-none focus:ring-1 focus:ring-accent/40 focus:border-accent/40 transition-all"
+                    />
+                    <button
+                      onClick={handleActivateLicense}
+                      disabled={licenseLoading}
+                      className="w-full bg-accent hover:bg-accent-dark text-white font-medium py-2.5 rounded-xl transition-all text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      {licenseLoading ? "Activating..." : "Activate License"}
+                    </button>
+                    {licenseError && (
+                      <p className="text-xs text-accent bg-accent/5 border border-accent/20 rounded-lg p-2">
+                        {licenseError}
+                      </p>
+                    )}
+                    <p className="text-xs text-muted">
+                      Don't have a key?{" "}
+                      <a
+                        href="https://texty.app/#harga"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-accent hover:underline font-medium"
+                      >
+                        Upgrade →
+                      </a>
+                    </p>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    <div className="bg-cream border border-sand rounded-xl p-3">
+                      {license.email && (
+                        <p className="text-xs text-muted mb-1">
+                          <span className="font-medium">Email:</span> {license.email}
+                        </p>
+                      )}
+                      {license.licenseKey && (
+                        <p className="text-xs text-muted">
+                          <span className="font-medium">Key:</span> {maskLicenseKey(license.licenseKey)}
+                        </p>
+                      )}
+                    </div>
+                    <button
+                      onClick={handleDeactivateLicense}
+                      className="w-full bg-white border border-sand hover:border-accent/30 hover:bg-accent/5 text-ink font-medium py-2.5 rounded-xl transition-all text-sm"
+                    >
+                      Deactivate License
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {/* Preferences Section */}
+              <div className="pt-6 border-t border-sand">
                 <h3 className="text-sm font-semibold text-ink mb-3 uppercase tracking-wider">Preferences</h3>
                 <label className="block text-xs font-medium text-muted mb-1.5">
                   Expansion Prefix
