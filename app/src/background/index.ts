@@ -1,11 +1,19 @@
 export {}
 
-chrome.runtime.onInstalled.addListener(() => {
+chrome.runtime.onInstalled.addListener((details) => {
+  // Create context menu
   chrome.contextMenus.create({
     id: "save-to-texty",
     title: "Save to Texty",
     contexts: ["selection"]
   })
+
+  // Open onboarding on first install
+  if (details.reason === "install") {
+    chrome.tabs.create({
+      url: chrome.runtime.getURL("tabs/onboarding.html")
+    })
+  }
 })
 
 chrome.contextMenus.onClicked.addListener((info, tab) => {
