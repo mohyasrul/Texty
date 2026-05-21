@@ -1,0 +1,10 @@
+{
+  "extName": {
+    "message": "Texty",
+    "description": "Nama ekstensi"
+  },
+  "extDescription": {
+    "message": "Text expander ringan: ketik pemicu singkat dan Texty menggantinya dengan teks lengkap di situs mana pun.",
+    "description": "Deskripsi ekstensi"
+  }
+}

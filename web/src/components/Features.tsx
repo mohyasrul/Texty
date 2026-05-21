@@ -5,7 +5,10 @@ export default function Features({ dict }: { dict: any }) {
     <section id="fitur" className="py-24 lg:py-32">
         <div className="max-w-6xl mx-auto px-6">
             <div className="max-w-xl reveal">
-                <span className="font-mono text-xs text-accent tracking-wider">{dict.badge}</span>
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sand/30 border border-sand mb-6">
+                    <span className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse"></span>
+                    <span className="font-mono text-xs text-accent tracking-wider font-semibold uppercase">{dict.badge}</span>
+                </div>
                 <h2 className="mt-4 font-display text-3xl lg:text-5xl font-bold tracking-tight leading-[1.05]" dangerouslySetInnerHTML={{ __html: dict.title }}>
                 </h2>
             </div>
@@ -18,13 +21,13 @@ export default function Features({ dict }: { dict: any }) {
                         </div>
                         <p className="text-stone-400 leading-relaxed text-[15px] mb-6 max-w-lg">{dict.card1Desc}</p>
                         <div className="bg-stone-900 rounded-xl p-5 border border-stone-800 max-w-md">
-                            <div className="text-sm text-stone-500 mb-3">Tulis pesan...</div>
+                            <div className="text-sm text-stone-500 mb-3">{dict.writeMessage || 'Tulis pesan...'}</div>
                             <div className="text-sm text-stone-300 mb-1">Halo, berikut info yang diminta</div>
                             <div className="font-mono text-sm"><span className="text-accent">;;h</span><span className="cursor-blink text-accent">|</span></div>
                             <div className="mt-3 bg-stone-800 rounded-lg border border-stone-700 overflow-hidden">
                                 <div className="px-3 py-2 border-b border-stone-700 flex items-center gap-2">
                                     <Search className="w-3 h-3 text-accent/60" />
-                                    <span className="text-[11px] text-accent font-mono">2 snippet ditemukan</span>
+                                    <span className="text-[11px] text-accent font-mono">2 {dict.snippetFound || 'snippet ditemukan'}</span>
                                 </div>
                                 <div className="px-3 py-2.5 flex items-center gap-3 bg-accent/10">
                                     <i data-lucide="file-text" className="w-3.5 h-3.5 text-accent"></i>

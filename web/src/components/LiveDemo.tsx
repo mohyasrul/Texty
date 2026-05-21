@@ -8,15 +8,14 @@ type Snippet = {
   text: string;
 };
 
-const INITIAL_SNIPPETS: Snippet[] = [
-  { id: 1, shortcut: 'harga', text: 'Berikut daftar harga paket kami:\n• Basic — Rp 99.000/bln\n• Pro — Rp 249.000/bln\n• Enterprise — Hubungi kami untuk penawaran khusus' },
-  { id: 2, shortcut: 'ttd', text: 'Salam hangat,\nAhmad — Customer Support\nPT Maju Bersama\n📧 ahmad@majubersama.id' },
-  { id: 3, shortcut: 'ty', text: 'Terima kasih sudah menghubungi kami! Kami akan membalas pesan Anda dalam 1×24 jam.' },
-  { id: 4, shortcut: 'salam', text: 'Halo, terima kasih sudah menghubungi kami. Ada yang bisa kami bantu hari ini?' },
-];
-
 export default function LiveDemo({ dict }: { dict: any }) {
-  const [snippets, setSnippets] = useState<Snippet[]>(INITIAL_SNIPPETS);
+  const initSnippets: Snippet[] = (dict.initSnippets || []).map((s: { shortcut: string; text: string }, i: number) => ({
+    id: i + 1,
+    shortcut: s.shortcut,
+    text: s.text,
+  }));
+
+  const [snippets, setSnippets] = useState<Snippet[]>(initSnippets);
   const [selectedSnippetId, setSelectedSnippetId] = useState<number | null>(null);
   const [keystrokesSaved, setKeystrokesSaved] = useState(0);
   const [showAddForm, setShowAddForm] = useState(false);
@@ -46,11 +45,11 @@ export default function LiveDemo({ dict }: { dict: any }) {
     const cleanText = newText.trim();
     
     if (!cleanShortcut || !cleanText) {
-      showToast('⚠️ Nama shortcut dan isi pesan wajib diisi.');
+      showToast(dict.requiredMsg || '⚠️ Shortcut name and message content are required.');
       return;
     }
     if (snippets.find(s => s.shortcut === cleanShortcut)) {
-      showToast(`⚠️ Shortcut ;;${cleanShortcut} sudah ada. Gunakan nama lain.`);
+      showToast((dict.duplicateMsg || '⚠️ Shortcut already exists.').replace('{shortcut}', cleanShortcut));
       return;
     }
     
@@ -58,7 +57,7 @@ export default function LiveDemo({ dict }: { dict: any }) {
     setNewShortcut('');
     setNewText('');
     setShowAddForm(false);
-    showToast(`✅ Snippet ;;${cleanShortcut} berhasil ditambahkan!`);
+    showToast((dict.successMsg || '✅ Snippet saved!').replace('{shortcut}', cleanShortcut));
   };
 
   const handleDeleteSnippet = (e: React.MouseEvent, id: number) => {
@@ -81,7 +80,6 @@ export default function LiveDemo({ dict }: { dict: any }) {
     
     setDemoText(newTextContent);
     
-    // Set cursor position after render
     setTimeout(() => {
       const newPos = cursorPos + selectedSnippet.shortcut.length + 3;
       textarea.setSelectionRange(newPos, newPos);
@@ -122,7 +120,10 @@ export default function LiveDemo({ dict }: { dict: any }) {
     textarea.classList.add('expand-pulse');
     setTimeout(() => textarea.classList.remove('expand-pulse'), 600);
     
-    setFeedbackText(`;;${snippet.shortcut} → ${saved} keystrokes tersimpan`);
+    const feedbackMsg = (dict.savedFormat || ';;{shortcut} → {saved} keystrokes saved')
+      .replace('{shortcut}', snippet.shortcut)
+      .replace('{saved}', String(saved));
+    setFeedbackText(feedbackMsg);
     setShowFeedback(true);
     setTimeout(() => setShowFeedback(false), 2500);
     setShowHints(false);
@@ -157,7 +158,6 @@ export default function LiveDemo({ dict }: { dict: any }) {
       setShowHints(false);
     }
     
-    // Check if ends with space
     if (val.endsWith(' ') && val.length > demoText.length) {
        triggerExpansion(e.target, val, cursorPos);
     }
@@ -196,7 +196,10 @@ export default function LiveDemo({ dict }: { dict: any }) {
       textarea.classList.add('expand-pulse');
       setTimeout(() => textarea.classList.remove('expand-pulse'), 600);
       
-      setFeedbackText(`;;${snippet.shortcut} → ${saved} keystrokes tersimpan`);
+      const feedbackMsg = (dict.savedFormat || ';;{shortcut} → {saved} keystrokes saved')
+        .replace('{shortcut}', snippet.shortcut)
+        .replace('{saved}', String(saved));
+      setFeedbackText(feedbackMsg);
       setShowFeedback(true);
       setTimeout(() => setShowFeedback(false), 2500);
       setShowHints(false);
@@ -219,7 +222,10 @@ export default function LiveDemo({ dict }: { dict: any }) {
     <section className="py-24 lg:py-32 bg-ink text-cream overflow-hidden">
         <div className="max-w-6xl mx-auto px-6">
             <div className="max-w-2xl reveal">
-                <span className="font-mono text-xs text-accent tracking-wider">{dict.badge}</span>
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-accent/10 border border-accent/20 mb-6">
+                    <span className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse"></span>
+                    <span className="font-mono text-xs text-accent tracking-wider font-semibold uppercase">{dict.badge}</span>
+                </div>
                 <h2 className="mt-4 font-display text-3xl lg:text-5xl font-bold tracking-tight leading-[1.05]" dangerouslySetInnerHTML={{ __html: dict.title }}>
                 </h2>
                 <p className="mt-4 text-stone-400 text-lg">{dict.desc}</p>

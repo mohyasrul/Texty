@@ -1,7 +1,7 @@
 import { useState } from "react"
 import { useStorage } from "@plasmohq/storage/hook"
 import { Storage } from "@plasmohq/storage"
-import { saveSnippet } from "../services/storage"
+import { saveSnippet, getSnippets } from "../services/storage"
 import "../style.css"
 
 const storage = new Storage({ area: "local" })
@@ -20,10 +20,21 @@ export default function Onboarding() {
     setError("")
     
     if (step === 1) {
-      if (!prefix || prefix.trim() === "") {
+      const trimmed = (prefix || '').trim()
+      if (!trimmed) {
         setError("Please enter a valid prefix")
         return
       }
+      // Validate: 1-5 chars, at least one non-alphanumeric, no whitespace
+      if (trimmed.length > 5) {
+        setError("Prefix must be 1-5 characters")
+        return
+      }
+      if (/[^a-zA-Z0-9]/.test(trimmed) === false) {
+        setError("Prefix must include at least one symbol (e.g. ;;, .., //)")
+        return
+      }
+      setPrefix(trimmed)
       setStep(2)
     } else if (step === 2) {
       if (!shortcut || !content) {
@@ -31,10 +42,20 @@ export default function Onboarding() {
         return
       }
       try {
+        // Check if shortcut already exists before saving
+        const existing = await getSnippets()
+        const exists = existing.some(s => s.shortcut === shortcut)
+        
+        if (exists) {
+          // Already exists, skip directly to step 3
+          setStep(3)
+          return
+        }
+        
         await saveSnippet(shortcut, content)
         setStep(3)
-      } catch (err: any) {
-        setError(err.message)
+      } catch (err: unknown) {
+        setError(err instanceof Error ? err.message : String(err))
       }
     }
   }
@@ -61,6 +82,10 @@ export default function Onboarding() {
   }
 
   const handleFinish = () => {
+    chrome.runtime.openOptionsPage()
+  }
+
+  const handleSkip = () => {
     chrome.runtime.openOptionsPage()
   }
 
@@ -92,7 +117,7 @@ export default function Onboarding() {
               autoFocus
             />
             <p className="text-xs text-muted mt-2">
-              This is what you'll type before your shortcuts (e.g., <code className="bg-sand px-1 py-0.5 rounded font-mono">{prefix}harga</code>)
+              This is what you&apos;ll type before your shortcuts (e.g., <code className="bg-sand px-1 py-0.5 rounded font-mono">{prefix}harga</code>)
             </p>
           </div>
         )}
@@ -148,6 +173,11 @@ export default function Onboarding() {
             <p className="text-xs text-muted mt-2">
               ✨ Type <code className="bg-sand px-1 py-0.5 rounded font-mono">{prefix}{shortcut}</code> followed by a space to expand your snippet!
             </p>
+            
+            {/* Sample snippet banner */}
+            <div className="mt-4 bg-accent/5 border border-accent/10 rounded-xl p-3 text-xs text-muted">
+              Sample snippet <code className="bg-sand px-1 py-0.5 rounded font-mono text-ink">{prefix}harga</code> has been created — you can edit or delete it in the Dashboard anytime.
+            </div>
           </div>
         )}
 
@@ -167,17 +197,34 @@ export default function Onboarding() {
             >
               Back
             </button>
+          ) : step === 1 ? (
+            <button
+              onClick={handleSkip}
+              className="px-6 py-2.5 text-muted hover:text-ink transition-colors text-sm"
+            >
+              Skip tutorial
+            </button>
           ) : (
             <div />
           )}
           
           {step < 3 ? (
-            <button
-              onClick={handleNext}
-              className="px-6 py-2.5 bg-ink text-cream rounded-xl font-medium hover:bg-ink/90 transition-all"
-            >
-              {step === 2 ? 'Save & Continue →' : 'Continue →'}
-            </button>
+            <div className="flex gap-2">
+              {step === 2 && (
+                <button
+                  onClick={() => setStep(3)}
+                  className="px-4 py-2.5 bg-white border border-sand rounded-xl text-ink font-medium hover:bg-sand/30 transition-all text-sm"
+                >
+                  Skip
+                </button>
+              )}
+              <button
+                onClick={handleNext}
+                className="px-6 py-2.5 bg-ink text-cream rounded-xl font-medium hover:bg-ink/90 transition-all"
+              >
+                {step === 2 ? 'Save & Continue →' : 'Continue →'}
+              </button>
+            </div>
           ) : (
             <button
               onClick={handleFinish}

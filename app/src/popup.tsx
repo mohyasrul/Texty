@@ -1,9 +1,10 @@
 import { useState, useEffect } from "react"
-import { saveSnippet, getSnippetCount } from "./services/storage"
+import { saveSnippet, getSnippetCount, validateShortcut } from "./services/storage"
 import { useStorage } from "@plasmohq/storage/hook"
 import { Storage } from "@plasmohq/storage"
-import { getLicense, FREE_SNIPPET_LIMIT } from "./services/license"
+import { getLicense, FREE_SNIPPET_LIMIT, UPGRADE_URL } from "./services/license"
 import type { License } from "./services/license"
+import iconUrl from "data-base64:~assets/icon32.png"
 import "./style.css"
 
 const storage = new Storage({ area: "local" })
@@ -14,6 +15,7 @@ export default function Popup() {
   const [content, setContent] = useState("")
   const [success, setSuccess] = useState(false)
   const [error, setError] = useState("")
+  const [errorCode, setErrorCode] = useState<string | null>(null)
   const [snippetCount, setSnippetCount] = useState(0)
   const [license, setLicense] = useState<License>({ tier: "free" })
 
@@ -31,27 +33,38 @@ export default function Popup() {
     e.preventDefault()
     if (!shortcut || !content) return
     setError("")
-    
+    setErrorCode(null)
+
+    // Validate shortcut before saving
+    const shortcutResult = validateShortcut(shortcut)
+    if (!shortcutResult.valid) {
+      setError(shortcutResult.error || "Invalid shortcut.")
+      return
+    }
+
     try {
       await saveSnippet(shortcut, content)
       setSuccess(true)
       setShortcut("")
       setContent("")
+      setErrorCode(null)
       
       setTimeout(() => {
         setSuccess(false)
       }, 3000)
-    } catch (err: any) {
-      if (err.message === "FREE_LIMIT_REACHED") {
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : String(err)
+      setErrorCode(message)
+      if (message === "FREE_LIMIT_REACHED") {
         setError(`You've reached the Free limit (${FREE_SNIPPET_LIMIT} snippets). Upgrade to Pro Lifetime for unlimited snippets.`)
       } else {
-        setError(err.message)
+        setError(message)
       }
     }
   }
 
   const handleUpgrade = () => {
-    chrome.tabs.create({ url: "https://texty.app/#harga" })
+    window.open(UPGRADE_URL, '_blank', 'noopener,noreferrer')
   }
 
   const openOptions = () => {
@@ -62,9 +75,7 @@ export default function Popup() {
     <div className="w-[320px] p-5 bg-cream h-full">
       <div className="flex items-center justify-between mb-5 border-b border-sand pb-4">
         <h1 className="text-xl font-display font-bold text-ink flex items-center gap-2">
-          <div className="w-6 h-6 bg-ink rounded-md flex items-center justify-center">
-            <span className="text-cream font-display font-bold text-xs">T</span>
-          </div>
+          <img src={iconUrl} alt="Texty" className="w-6 h-6 rounded-md" />
           Texty
         </h1>
         <button 
@@ -92,7 +103,11 @@ export default function Popup() {
             <input
               type="text"
               value={shortcut}
-              onChange={e => setShortcut(e.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, ''))}
+              onChange={e => {
+                  const val = e.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, '')
+                  const result = validateShortcut(val)
+                  if (result.valid || val === "") setShortcut(val)
+                }}
               className="flex-1 bg-white px-3 py-2 text-sm focus:outline-none font-mono text-ink"
               placeholder="harga"
               required
@@ -115,7 +130,7 @@ export default function Popup() {
         {error && (
           <div className="text-xs bg-accent/5 border border-accent/20 rounded-lg p-2.5">
             <p className="text-accent font-medium mb-1">{error}</p>
-            {error.includes("FREE_LIMIT_REACHED") || error.includes("Free limit") ? (
+            {errorCode === "FREE_LIMIT_REACHED" ? (
               <button
                 type="button"
                 onClick={handleUpgrade}

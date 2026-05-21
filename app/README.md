@@ -1,33 +1,85 @@
-This is a [Plasmo extension](https://docs.plasmo.com/) project bootstrapped with [`plasmo init`](https://www.npmjs.com/package/plasmo).
+# Texty — The Pragmatic Text Expander
+
+Lightweight Chrome extension that expands short text triggers into full snippets on any website.
+
+## Features
+
+- **Text Expansion** — Type `;;shortcut` followed by space to expand into your saved content
+- **Inline Search** — Type `;;` to search and select from your snippets
+- **Undo** — Press `Ctrl+Z` / `Cmd+Z` within 5 seconds to undo an expansion
+- **Onboarding** — Guided first-run tutorial
+- **Free Tier** — Up to 10 snippets free forever
+- **Pro Tier** — Lifetime for unlimited snippets
+
+## Tech Stack
+
+- [Plasmo](https://docs.plasmo.com/) — Browser extension framework
+- React 18 + TypeScript
+- Tailwind CSS
+- Supabase (backend, Pro tier)
 
 ## Getting Started
 
-First, run the development server:
+### Prerequisites
+
+- Node.js 20.x (LTS)
+- npm 10+
+
+### Development
 
 ```bash
-pnpm dev
-# or
+cd app
+npm install
 npm run dev
 ```
 
-Open your browser and load the appropriate development build. For example, if you are developing for the chrome browser, using manifest v3, use: `build/chrome-mv3-dev`.
+Load the `build/chrome-mv3-dev` directory as an unpacked extension in Chrome:
+1. Open `chrome://extensions`
+2. Enable "Developer mode"
+3. Click "Load unpacked" and select the `build/chrome-mv3-dev` folder
 
-You can start editing the popup by modifying `popup.tsx`. It should auto-update as you make changes. To add an options page, simply add a `options.tsx` file to the root of the project, with a react component default exported. Likewise to add a content page, add a `content.ts` file to the root of the project, importing some module and do some logic, then reload the extension on your browser.
-
-For further guidance, [visit our Documentation](https://docs.plasmo.com/)
-
-## Making production build
-
-Run the following:
+### Building for Production
 
 ```bash
-pnpm build
-# or
 npm run build
+npm run package
 ```
 
-This should create a production bundle for your extension, ready to be zipped and published to the stores.
+This produces `build/chrome-mv3-prod.zip` ready for Chrome Web Store submission.
 
-## Submit to the webstores
+### Scripts
 
-The easiest way to deploy your Plasmo extension is to use the built-in [bpp](https://bpp.browser.market) GitHub action. Prior to using this action however, make sure to build your extension and upload the first version to the store to establish the basic credentials. Then, simply follow [this setup instruction](https://docs.plasmo.com/framework/workflows/submit) and you should be on your way for automated submission!
+| Script | Description |
+|--------|-------------|
+| `npm run dev` | Start Plasmo dev server |
+| `npm run build` | Production build |
+| `npm run package` | Package as .zip |
+| `npm run typecheck` | TypeScript type checking |
+| `npm run lint` | Run ESLint |
+| `npm test` | Run Vitest unit tests |
+| `npm run test:watch` | Watch mode tests |
+
+## Project Structure
+
+```
+app/
+├── src/
+│   ├── background/        # Service worker (context menu, license revalidation)
+│   ├── contents/          # Content scripts (expander, inline search, save modal)
+│   ├── services/          # Business logic (storage, license)
+│   ├── tabs/              # Onboarding page
+│   ├── popup.tsx          # Extension popup
+│   ├── options.tsx        # Dashboard page
+│   └── style.css          # Tailwind + font declarations
+├── assets/                # Icons and fonts
+├── _locales/              # i18n (en, id)
+└── store-assets/          # Chrome Web Store listing assets
+```
+
+## Chrome Web Store Submission
+
+See `STORE_LISTING.md` for submission checklist and testing instructions.
+
+## License
+
+Proprietary. All rights reserved. See license terms at [textysnippets.vercel.app](https://textysnippets.vercel.app).

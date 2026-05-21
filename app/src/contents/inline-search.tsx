@@ -1,22 +1,87 @@
 import type { PlasmoCSConfig } from "plasmo"
-import { useEffect, useState, useRef } from "react"
+import { useEffect, useState, useRef, useCallback } from "react"
 import { Storage } from "@plasmohq/storage"
 import { useStorage } from "@plasmohq/storage/hook"
 import type { Snippet } from "../services/storage"
+import { isSensitiveField } from "./sensitive-field"
 import cssText from "data-text:~style.css"
 
 export const config: PlasmoCSConfig = {
   matches: ["<all_urls>"],
-  all_frames: true
+  all_frames: false,
+  exclude_matches: [
+    "https://accounts.google.com/*",
+    "https://login.microsoftonline.com/*",
+    "https://login.live.com/*",
+    "https://*.stripe.com/*",
+    "https://chrome.google.com/webstore/*",
+    "https://chromewebstore.google.com/*",
+    "https://addons.mozilla.org/*",
+    "https://microsoftedge.microsoft.com/addons/*"
+  ]
 }
 
 export const getStyle = () => {
   const style = document.createElement("style")
+  style.id = "texty-inline-search-styles"
   style.textContent = cssText
   return style
 }
 
 const storage = new Storage({ area: "local" })
+
+/**
+ * Performance: get cached bounding rect.
+ */
+let cachedRect: DOMRect | null = null
+let cachedRectTarget: Element | null = null
+let cachedRectTime = 0
+const RECT_CACHE_TTL = 200
+
+function clearRectCache() {
+  cachedRect = null
+  cachedRectTarget = null
+  cachedRectTime = 0
+}
+
+let resizeTimer: ReturnType<typeof setTimeout> | null = null
+if (typeof window !== "undefined") {
+  window.addEventListener("resize", () => {
+    if (resizeTimer) clearTimeout(resizeTimer)
+    resizeTimer = setTimeout(clearRectCache, 50)
+  }, { passive: true })
+  window.addEventListener("scroll", clearRectCache, { passive: true })
+}
+
+function getCachedRect(el: Element): DOMRect | null {
+  const now = Date.now()
+  if (cachedRect && cachedRectTarget === el && (now - cachedRectTime) < RECT_CACHE_TTL) {
+    return cachedRect
+  }
+  const rect = el.getBoundingClientRect()
+  cachedRect = rect
+  cachedRectTarget = el
+  cachedRectTime = now
+  return rect
+}
+
+/**
+ * Performance: throttle with requestAnimationFrame.
+ */
+function throttleRAF<T extends (...args: unknown[]) => void>(fn: T): T {
+  let rafId: number | null = null
+  let lastArgs: unknown[] = []
+
+  return ((...args: unknown[]) => {
+    lastArgs = args
+    if (rafId === null) {
+      rafId = requestAnimationFrame(() => {
+        fn(...lastArgs)
+        rafId = null
+      })
+    }
+  }) as T
+}
 
 export default function InlineSearch() {
   const [snippets] = useStorage<Snippet[]>({ key: "texty_snippets", instance: storage }, [])
@@ -27,20 +92,61 @@ export default function InlineSearch() {
   const [position, setPosition] = useState({ top: 0, left: 0 })
   const [selectedIndex, setSelectedIndex] = useState(0)
   const activeElementRef = useRef<HTMLElement | null>(null)
+  
+  // Track if we've dispatched the active state
+  const isActiveRef = useRef(false)
 
   const filteredSnippets = snippets.filter(s => 
     s.shortcut.toLowerCase().includes(query.toLowerCase())
   ).slice(0, 5)
+
+  // Dispatch inline-search active state for expander coordination
+  useEffect(() => {
+    if (visible !== isActiveRef.current) {
+      isActiveRef.current = visible
+      document.dispatchEvent(new CustomEvent("texty:inlineSearchState", { detail: { active: visible } }))
+    }
+  }, [visible])
+
+  // Throttled: compute position update via RAF
+  const updatePosition = useCallback(throttleRAF((target: HTMLElement) => {
+    let rect: DOMRect | null = null
+    if (target.isContentEditable) {
+      const selection = window.getSelection()
+      if (selection && selection.rangeCount > 0) {
+        rect = selection.getRangeAt(0).getBoundingClientRect()
+      }
+    } else {
+      rect = getCachedRect(target)
+    }
+
+    if (rect) {
+      setPosition({
+        top: rect.bottom + window.scrollY + 5,
+        left: rect.left + window.scrollX
+      })
+    }
+  }), [])
 
   useEffect(() => {
     const handleInput = (e: Event) => {
       const target = e.target as HTMLElement
       if (!target) return
 
+      // Security: skip sensitive fields
+      if (isSensitiveField(target)) return
+      
+      // Performance: skip if recently expanded
+      const lastExpanded = (target as HTMLElement).dataset?.textyJustExpanded
+      if (lastExpanded && (Date.now() - parseInt(lastExpanded)) < 50) {
+        return
+      }
+
       let textBeforeCursor = ""
 
       if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) {
-        if (target instanceof HTMLInputElement && !/^(text|search|url|tel|password)$/i.test(target.type)) return
+        // Security: exclude password and restricted input types
+        if (target instanceof HTMLInputElement && !/^(text|search|url)$/i.test(target.type)) return
         const selectionStart = target.selectionStart
         if (selectionStart === null) return
         textBeforeCursor = target.value.substring(0, selectionStart)
@@ -56,30 +162,15 @@ export default function InlineSearch() {
       const words = textBeforeCursor.trimEnd().split(/\s+/)
       const lastWord = words[words.length - 1]
 
-      if (lastWord && lastWord.startsWith(prefix) && lastWord.length > prefix.length) {
+      if (lastWord && lastWord.startsWith(prefix) && lastWord.length >= prefix.length) {
         const currentQuery = lastWord.substring(prefix.length)
         setQuery(currentQuery)
         setVisible(true)
         setSelectedIndex(0)
         activeElementRef.current = target
 
-        // Attempt to get coordinates
-        let rect: DOMRect | null = null
-        if (target.isContentEditable) {
-          const selection = window.getSelection()
-          if (selection && selection.rangeCount > 0) {
-            rect = selection.getRangeAt(0).getBoundingClientRect()
-          }
-        } else {
-          rect = target.getBoundingClientRect()
-        }
-
-        if (rect) {
-          setPosition({
-            top: rect.bottom + window.scrollY + 5,
-            left: rect.left + window.scrollX
-          })
-        }
+        // Throttled position update
+        updatePosition(target)
       } else {
         setVisible(false)
       }
@@ -90,14 +181,16 @@ export default function InlineSearch() {
 
       if (e.key === "ArrowDown") {
         e.preventDefault()
-        setSelectedIndex(prev => (prev + 1) % filteredSnippets.length)
+        setSelectedIndex(prev => (prev + 1) % Math.max(filteredSnippets.length, 1))
       } else if (e.key === "ArrowUp") {
         e.preventDefault()
-        setSelectedIndex(prev => (prev - 1 + filteredSnippets.length) % filteredSnippets.length)
+        setSelectedIndex(prev => (prev - 1 + Math.max(filteredSnippets.length, 1)) % Math.max(filteredSnippets.length, 1))
       } else if (e.key === "Enter") {
         e.preventDefault()
         e.stopPropagation()
-        insertSnippet(filteredSnippets[selectedIndex])
+        if (filteredSnippets.length > 0 && filteredSnippets[selectedIndex]) {
+          insertSnippet(filteredSnippets[selectedIndex])
+        }
       } else if (e.key === "Escape") {
         setVisible(false)
       }
@@ -110,7 +203,7 @@ export default function InlineSearch() {
       document.removeEventListener("input", handleInput, true)
       document.removeEventListener("keydown", handleKeyDown, true)
     }
-  }, [prefix, visible, filteredSnippets, selectedIndex])
+  }, [prefix, visible, filteredSnippets, selectedIndex, updatePosition])
 
   const insertSnippet = (snippet: Snippet) => {
     if (!snippet || !activeElementRef.current) return
@@ -128,6 +221,10 @@ export default function InlineSearch() {
         const newTextBeforeCursor = value.substring(0, startIndex) + snippet.content + ' '
         
         target.value = newTextBeforeCursor + value.substring(selectionStart)
+        
+        // Mark for race protection
+        ;(target as HTMLElement).dataset.textyJustExpanded = String(Date.now())
+        
         const newCursorPos = newTextBeforeCursor.length
         target.setSelectionRange(newCursorPos, newCursorPos)
         target.dispatchEvent(new Event('input', { bubbles: true }))
@@ -164,6 +261,9 @@ export default function InlineSearch() {
         frag.appendChild(afterNode)
         
         range.insertNode(frag)
+        
+        // Mark for race protection
+        ;(target as HTMLElement).dataset.textyJustExpanded = String(Date.now())
         
         const newRange = document.createRange()
         newRange.setStart(afterNode, 1)

@@ -4,8 +4,11 @@ export default function Transparency({ dict }: { dict: any }) {
   return (
     <section className="py-24 lg:py-32 bg-white border-y border-sand">
         <div className="max-w-3xl mx-auto px-6 text-center reveal">
-            <span className="font-mono text-xs text-accent tracking-wider">{dict.badge}</span>
-            <h2 className="mt-4 font-display text-3xl lg:text-4xl font-bold tracking-tight leading-tight">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sand/30 border border-sand mb-6">
+                <span className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse"></span>
+                <span className="font-mono text-xs text-accent tracking-wider font-semibold uppercase">{dict.badge}</span>
+            </div>
+            <h2 className="mt-4 font-display text-3xl lg:text-5xl font-bold tracking-tight leading-tight">
                 {dict.title}
             </h2>
             <p className="mt-6 text-lg text-muted leading-relaxed">

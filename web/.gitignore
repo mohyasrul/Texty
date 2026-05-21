@@ -23,6 +23,10 @@
 # misc
 .DS_Store
 *.pem
+.env*.local
+
+# scripts
+/scripts/.env
 
 # debug
 npm-debug.log*
@@ -39,3 +43,5 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+.vercel

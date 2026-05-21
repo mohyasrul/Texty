@@ -34,6 +34,12 @@ export function middleware(request: NextRequest) {
   )
     return;
 
+  // Ignore public files (anything with an extension)
+  const HAS_EXTENSION = /\.[^/]+$/;
+  if (HAS_EXTENSION.test(pathname)) {
+    return;
+  }
+
   // Check if there is any supported locale in the pathname
   const pathnameIsMissingLocale = i18n.locales.every(
     (locale) => !pathname.startsWith(`/${locale}/`) && pathname !== `/${locale}`
@@ -55,6 +61,6 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  // Matcher ignoring `/_next/` and `/api/`
-  matcher: ['/((?!api|_next/static|_next/image|favicon.ico).*)'],
+  // Matcher ignoring `/_next/`, `/api/`, and all files with an extension (like .png, .svg)
+  matcher: ['/((?!api|_next/static|_next/image|.*\\.[^/]+$).*)'],
 };

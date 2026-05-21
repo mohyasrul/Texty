@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Space_Grotesk, Inter, JetBrains_Mono } from "next/font/google";
 import "../globals.css";
 import { Locale } from "@/i18n-config";
+import { WEB_BASE_URL } from "@/lib/urls";
 
 const spaceGrotesk = Space_Grotesk({
   variable: "--font-space-grotesk",
@@ -30,12 +31,21 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
   const dict = await getDictionary(lang as Locale);
   
   return {
+    metadataBase: new URL(WEB_BASE_URL),
     title: `${dict.hero.title1} ${dict.hero.title2} | Texty`,
     description: dict.hero.desc,
+    icons: {
+      icon: [
+        { url: '/icon-192.jpg', sizes: '192x192', type: 'image/jpeg' },
+        { url: '/favicon-32x32.png', sizes: '32x32', type: 'image/png' },
+        { url: '/favicon-16x16.png', sizes: '16x16', type: 'image/png' },
+      ],
+      apple: '/icon-192.jpg',
+    },
     openGraph: {
       title: `Texty — ${dict.hero.title1} ${dict.hero.title2}`,
       description: dict.hero.desc,
-      url: "https://texty.app",
+      url: WEB_BASE_URL,
       siteName: "Texty",
       images: [
         {
@@ -52,6 +62,12 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
       title: `Texty — ${dict.hero.title1} ${dict.hero.title2}`,
       description: dict.hero.desc,
       images: ["/og-image.png"],
+    },
+    verification: {
+      google: [
+        "-OeIjpsy-j6k8b3hrOdRlJPNqIV02qwXxTjbaC1-ClA",
+        "0K9zzzUQ_5_QKfWRStHAW8Ggz68orqqrB5Kr7b5SxFk",
+      ],
     },
   };
 }

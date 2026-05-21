@@ -1,7 +1,8 @@
 "use client"
 import { useState, useEffect } from 'react';
-import { Menu, Globe } from 'lucide-react';
+import { Menu, Globe, Clock } from 'lucide-react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 
 export default function Navbar({ dict, lang }: { dict: any, lang: string }) {
@@ -38,24 +39,50 @@ export default function Navbar({ dict, lang }: { dict: any, lang: string }) {
     };
   }, []);
 
-  const showToast = (msg: string) => {
-    alert(msg); // Placeholder for actual toast
-  };
+  const handleInstall = () => {
+    const cwsUrl = process.env.NEXT_PUBLIC_CWS_URL
+    if (cwsUrl) {
+      window.open(cwsUrl, '_blank')
+    } else {
+      alert(dict.installReviewMsg)
+    }
+  }
+
+  const navLinks = [
+    { href: '#fitur', id: 'fitur', label: dict.features },
+    { href: '#harga', id: 'harga', label: dict.pricing },
+    { href: `/${lang}/compare`, id: '', label: dict.compare },
+    { href: '#faq', id: 'faq', label: dict.faq },
+  ];
 
   return (
     <>
       <nav id="navbar" className={`fixed top-0 left-0 right-0 z-50 bg-cream/80 backdrop-blur-lg transition-all duration-300 ${isScrolled ? 'shadow-sm' : 'border-b border-sand'}`}>
         <div className="max-w-6xl mx-auto h-16 px-6 flex items-center justify-between">
             <a href="#" className="flex items-center gap-2.5 group">
-                <div className="w-8 h-8 bg-ink rounded-md flex items-center justify-center group-hover:bg-accent transition-colors duration-300">
-                    <span className="text-cream font-display font-bold text-sm">T</span>
-                </div>
+                <Image src="/icon-32.png" alt="Texty" width={32} height={32} className="w-8 h-8 rounded-md group-hover:opacity-90 transition-opacity duration-300" unoptimized />
                 <span className="font-display font-semibold text-lg tracking-tight text-ink">Texty</span>
             </a>
             <div className="hidden md:flex items-center gap-8">
-                <a href="#fitur" className={`text-sm transition-colors duration-200 ${activeSection === 'fitur' ? 'text-accent font-medium' : 'text-muted hover:text-ink'}`}>{dict.features}</a>
-                <a href="#harga" className={`text-sm transition-colors duration-200 ${activeSection === 'harga' ? 'text-accent font-medium' : 'text-muted hover:text-ink'}`}>{dict.pricing}</a>
-                <a href="#faq" className={`text-sm transition-colors duration-200 ${activeSection === 'faq' ? 'text-accent font-medium' : 'text-muted hover:text-ink'}`}>{dict.faq}</a>
+                {navLinks.map((link) => (
+                  link.id ? (
+                    <a
+                      key={link.href}
+                      href={link.href}
+                      className={`text-sm transition-colors duration-200 ${activeSection === link.id ? 'text-accent font-medium' : 'text-muted hover:text-ink'}`}
+                    >
+                      {link.label}
+                    </a>
+                  ) : (
+                    <Link
+                      key={link.href}
+                      href={link.href}
+                      className="text-sm text-muted hover:text-ink transition-colors duration-200"
+                    >
+                      {link.label}
+                    </Link>
+                  )
+                ))}
                 <Link
                     href={pathname ? pathname.replace(`/${lang}`, `/${lang === 'id' ? 'en' : 'id'}`) : `/${lang === 'id' ? 'en' : 'id'}`}
                     className="flex items-center gap-1.5 text-sm text-muted hover:text-ink transition-colors duration-200"
@@ -64,8 +91,10 @@ export default function Navbar({ dict, lang }: { dict: any, lang: string }) {
                     <span className="uppercase">{lang === 'id' ? 'EN' : 'ID'}</span>
                 </Link>
                 <button
-                    onClick={() => showToast('🚀 Extension sedang dalam review Chrome Web Store. Daftar email untuk notifikasi!')}
-                    className="btn-primary px-5 py-2 bg-ink text-cream text-sm font-medium rounded-md hover:bg-accent transition-colors duration-300">
+                    onClick={handleInstall}
+                    title={dict.installTooltip}
+                    className="btn-primary px-5 py-2 bg-ink/80 text-cream text-sm font-medium rounded-md hover:bg-ink transition-colors duration-300 inline-flex items-center gap-1.5 cursor-pointer border-0">
+                    <Clock className="w-3.5 h-3.5" />
                     {dict.install}
                 </button>
             </div>
@@ -76,9 +105,27 @@ export default function Navbar({ dict, lang }: { dict: any, lang: string }) {
         {menuOpen && (
           <div id="mobileMenu" className="md:hidden bg-cream border-t border-sand px-6 py-4">
               <div className="flex flex-col gap-4">
-                  <a href="#fitur" onClick={() => setMenuOpen(false)} className={`text-sm py-2 ${activeSection === 'fitur' ? 'text-accent font-medium' : 'text-muted hover:text-ink'}`}>{dict.features}</a>
-                  <a href="#harga" onClick={() => setMenuOpen(false)} className={`text-sm py-2 ${activeSection === 'harga' ? 'text-accent font-medium' : 'text-muted hover:text-ink'}`}>{dict.pricing}</a>
-                  <a href="#faq" onClick={() => setMenuOpen(false)} className={`text-sm py-2 ${activeSection === 'faq' ? 'text-accent font-medium' : 'text-muted hover:text-ink'}`}>{dict.faq}</a>
+                  {navLinks.map((link) => (
+                    link.id ? (
+                      <a
+                        key={link.href}
+                        href={link.href}
+                        onClick={() => setMenuOpen(false)}
+                        className={`text-sm py-2 ${activeSection === link.id ? 'text-accent font-medium' : 'text-muted hover:text-ink'}`}
+                      >
+                        {link.label}
+                      </a>
+                    ) : (
+                      <Link
+                        key={link.href}
+                        href={link.href}
+                        onClick={() => setMenuOpen(false)}
+                        className="text-sm text-muted hover:text-ink py-2"
+                      >
+                        {link.label}
+                      </Link>
+                    )
+                  ))}
                   <Link
                       href={pathname ? pathname.replace(`/${lang}`, `/${lang === 'id' ? 'en' : 'id'}`) : `/${lang === 'id' ? 'en' : 'id'}`}
                       onClick={() => setMenuOpen(false)}
@@ -88,8 +135,10 @@ export default function Navbar({ dict, lang }: { dict: any, lang: string }) {
                       Switch to {lang === 'id' ? 'English' : 'Indonesia'}
                   </Link>
                   <button
-                      onClick={() => { showToast('🚀 Extension sedang dalam review.'); setMenuOpen(false); }}
-                      className="btn-primary px-5 py-2.5 bg-ink text-cream text-sm font-medium rounded-md w-full">
+                      onClick={() => { setMenuOpen(false); handleInstall(); }}
+                      title={dict.installTooltip}
+                      className="btn-primary px-5 py-2.5 bg-ink/80 text-cream text-sm font-medium rounded-md w-full inline-flex items-center justify-center gap-1.5 cursor-pointer border-0">
+                      <Clock className="w-3.5 h-3.5" />
                       {dict.install}
                   </button>
               </div>

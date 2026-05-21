@@ -50,6 +50,140 @@ export function generateLicenseKey(): string {
 }
 
 /**
+ * Hash a license key using HMAC-SHA256 with a server-side secret.
+ * This allows us to look up licenses without storing plaintext keys.
+ */
+export async function hashLicenseKey(key: string): Promise<string> {
+  const secret = process.env.LICENSE_HASH_SECRET
+  if (!secret) {
+    throw new Error('LICENSE_HASH_SECRET not configured')
+  }
+
+  const encoder = new TextEncoder()
+  let keyBuffer: ArrayBuffer
+
+  if (typeof crypto !== 'undefined' && crypto.subtle) {
+    // Web Crypto API
+    const cryptoKey = await crypto.subtle.importKey(
+      'raw',
+      encoder.encode(secret),
+      { name: 'HMAC', hash: 'SHA-256' },
+      false,
+      ['sign']
+    )
+    const signature = await crypto.subtle.sign('HMAC', cryptoKey, encoder.encode(key))
+    keyBuffer = signature
+  } else {
+    // Node.js fallback
+    const nodeCrypto = require('crypto')
+    const hmac = nodeCrypto.createHmac('sha256', secret)
+    hmac.update(key)
+    const buffer = hmac.digest()
+    keyBuffer = buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + buffer.byteLength)
+  }
+
+  const hashArray = Array.from(new Uint8Array(keyBuffer))
+  return hashArray.map((b) => b.toString(16).padStart(2, '0')).join('')
+}
+
+/**
+ * Get key prefix (first 4 chars) for identification without revealing full key.
+ */
+export function getKeyPrefix(key: string): string {
+  return key.substring(0, 4)
+}
+
+/**
+ * Validate license key format: TXTY-XXXX-XXXX-XXXX-XXXX
+ * where X is an uppercase base32 character (A-Z, 2-7)
+ */
+export const LICENSE_KEY_REGEX = /^TXTY-[A-Z2-7]{4}-[A-Z2-7]{4}-[A-Z2-7]{4}-[A-Z2-7]{4}$/
+
+export function isValidKeyFormat(key: string): boolean {
+  return LICENSE_KEY_REGEX.test(key)
+}
+
+/**
+ * HMAC-SHA256 sign a payload using the API secret (for client authentication).
+ * Only used server-side to verify client requests.
+ */
+export async function signPayload(payload: string, secret: string): Promise<string> {
+  const encoder = new TextEncoder()
+  
+  if (typeof crypto !== 'undefined' && crypto.subtle) {
+    const cryptoKey = await crypto.subtle.importKey(
+      'raw',
+      encoder.encode(secret),
+      { name: 'HMAC', hash: 'SHA-256' },
+      false,
+      ['sign']
+    )
+    const signature = await crypto.subtle.sign('HMAC', cryptoKey, encoder.encode(payload))
+    const hashArray = Array.from(new Uint8Array(signature))
+    return hashArray.map((b) => b.toString(16).padStart(2, '0')).join('')
+  }
+  
+  // Node.js fallback
+  const nodeCrypto = require('crypto')
+  return nodeCrypto.createHmac('sha256', secret).update(payload).digest('hex')
+}
+
+/**
+ * Verify HMAC signature (timing-safe).
+ */
+export function verifySignature(sig1: string, sig2: string): boolean {
+  if (sig1.length !== sig2.length) return false
+  try {
+    const nodeCrypto = require('crypto')
+    return nodeCrypto.timingSafeEqual(Buffer.from(sig1), Buffer.from(sig2))
+  } catch {
+    // Fallback for edge runtime without timingSafeEqual
+    let result = 0
+    for (let i = 0; i < sig1.length; i++) {
+      result |= sig1.charCodeAt(i) ^ sig2.charCodeAt(i)
+    }
+    return result === 0
+  }
+}
+
+/**
+ * Verify HMAC signature on incoming request body.
+ * Returns true if signature is valid or if API secret is not configured (dev mode).
+ */
+export async function authenticateRequestBody(
+  rawBody: string,
+  signatureHeader: string | null
+): Promise<boolean> {
+  const secret = process.env.LICENSE_API_SECRET
+  if (!secret) {
+    // No secret configured — allow all requests (dev/debug mode)
+    console.warn("Texty: LICENSE_API_SECRET not configured — skipping auth check")
+    return true
+  }
+
+  if (!signatureHeader) return false
+
+  try {
+    const expected = await signPayload(rawBody, secret)
+    return verifySignature(signatureHeader, expected)
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Hash a license key synchronously (for verification, uses Node crypto).
+ */
+export function hashLicenseKeySync(key: string): string {
+  const secret = process.env.LICENSE_HASH_SECRET
+  if (!secret) {
+    throw new Error('LICENSE_HASH_SECRET not configured')
+  }
+  const crypto = require('crypto')
+  return crypto.createHmac('sha256', secret).update(key).digest('hex')
+}
+
+/**
  * Hash a device ID using SHA-256
  * Returns hex string
  */

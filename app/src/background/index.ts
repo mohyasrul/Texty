@@ -2,6 +2,19 @@ import { validate } from "../services/license"
 
 export {}
 
+// Top-level: ensure alarm always registered on SW wake up
+// (Chrome no-ops if alarm with same name already exists)
+chrome.alarms.create("texty-revalidate", {
+  periodInMinutes: 60 * 24 * 7 // 7 days
+})
+
+// Revalidate on browser startup
+chrome.runtime.onStartup.addListener(() => {
+  validate().catch(err => {
+    console.error("Texty: Startup validation failed", err)
+  })
+})
+
 chrome.runtime.onInstalled.addListener((details) => {
   // Create context menu
   chrome.contextMenus.create({
@@ -10,17 +23,12 @@ chrome.runtime.onInstalled.addListener((details) => {
     contexts: ["selection"]
   })
 
-  // Open onboarding on first install
+  // Open onboarding on first install ONLY (not on update)
   if (details.reason === "install") {
     chrome.tabs.create({
       url: chrome.runtime.getURL("tabs/onboarding.html")
     })
   }
-
-  // Setup periodic license revalidation (every 7 days)
-  chrome.alarms.create("texty-revalidate", {
-    periodInMinutes: 60 * 24 * 7 // 7 days
-  })
 })
 
 chrome.contextMenus.onClicked.addListener((info, tab) => {
@@ -29,8 +37,28 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
       action: "SHOW_SAVE_MODAL",
       selectionText: info.selectionText
     }).catch(err => {
-      console.error("Texty: Gagal mengirim pesan ke tab. Pastikan halaman sudah di-refresh.", err)
+      console.error("Texty: Failed to send message to tab. Please refresh the page.", err)
     })
+  }
+})
+
+// Handle manual revalidation request from options page
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  if (message.action === "FORCE_REVALIDATE") {
+    // Wrap validate with 10s timeout for manual requests
+    Promise.race([
+      validate(),
+      new Promise<never>((_, reject) => 
+        setTimeout(() => reject(new Error("VALIDATION_TIMEOUT")), 10_000)
+      )
+    ])
+      .then((license) => {
+        sendResponse({ success: true, tier: license.tier })
+      })
+      .catch((err) => {
+        sendResponse({ success: false, error: err.message })
+      })
+    return true // Keep message channel open for async response
   }
 })
 
@@ -38,8 +66,14 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
 chrome.alarms.onAlarm.addListener(async (alarm) => {
   if (alarm.name === "texty-revalidate") {
     try {
-      const license = await validate()
-      console.log("Texty: License revalidated", license.tier)
+      // Wrap validate with 10s timeout for background
+      const license = await Promise.race([
+        validate(),
+        new Promise<never>((_, reject) => 
+          setTimeout(() => reject(new Error("TIMEOUT")), 10_000)
+        )
+      ])
+      console.info("Texty: License revalidated", license.tier)
     } catch (error) {
       console.error("Texty: License revalidation failed", error)
     }

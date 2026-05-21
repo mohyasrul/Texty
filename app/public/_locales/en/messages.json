@@ -1,0 +1,10 @@
+{
+  "extName": {
+    "message": "Texty",
+    "description": "Extension name"
+  },
+  "extDescription": {
+    "message": "Lightweight text expander: type short triggers and Texty replaces them with full snippets on any website.",
+    "description": "Extension description"
+  }
+}

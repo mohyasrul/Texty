@@ -21,6 +21,6 @@ module.exports = {
     }
   },
   darkMode: "class",
-  content: ["./**/*.tsx"],
+  content: ["./src/**/*.{tsx,ts,js}", "./.plasmo/**/*.tsx", "./src/**/*.tsx"],
   plugins: []
 }

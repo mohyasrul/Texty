@@ -1,13 +1,24 @@
 import type { PlasmoCSConfig } from "plasmo"
 import { useEffect, useState, useRef } from "react"
-import { saveSnippet } from "../services/storage"
+import { saveSnippet, sanitizeSnippetContent, validateShortcut } from "../services/storage"
 import cssText from "data-text:~style.css"
 import { useStorage } from "@plasmohq/storage/hook"
 import { Storage } from "@plasmohq/storage"
+import iconUrl from "data-base64:~assets/icon32.png"
 
 export const config: PlasmoCSConfig = {
   matches: ["<all_urls>"],
-  all_frames: true
+  all_frames: false,
+  exclude_matches: [
+    "https://accounts.google.com/*",
+    "https://login.microsoftonline.com/*",
+    "https://login.live.com/*",
+    "https://*.stripe.com/*",
+    "https://chrome.google.com/webstore/*",
+    "https://chromewebstore.google.com/*",
+    "https://addons.mozilla.org/*",
+    "https://microsoftedge.microsoft.com/addons/*"
+  ]
 }
 
 export const getStyle = () => {
@@ -19,6 +30,7 @@ export const getStyle = () => {
 const storage = new Storage({ area: "local" })
 
 export default function SaveModal() {
+
   const [prefix] = useStorage<string>({ key: "texty_prefix", instance: storage }, ";;")
   const [visible, setVisible] = useState(false)
   const [content, setContent] = useState("")
@@ -28,9 +40,21 @@ export default function SaveModal() {
   const inputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
-    const handleMessage = (message: any, sender: chrome.runtime.MessageSender, sendResponse: (response?: any) => void) => {
+    const handleMessage = (message: { action: string; selectionText?: string }, sender: chrome.runtime.MessageSender, _sendResponse: (response?: unknown) => void) => {
+      // Security: validate sender is our own extension
+      if (sender.id !== chrome.runtime.id) return
+      
       if (message.action === "SHOW_SAVE_MODAL") {
-        setContent(message.selectionText || "")
+        // Security: validate selectionText length
+        const rawText = message.selectionText || ""
+        if (rawText.length > 10_000) {
+          // Show error but still open modal with truncated text
+          setError("Selection too large (max 10,000 characters). Text has been truncated.")
+          setContent(rawText.substring(0, 10_000))
+        } else {
+          // Sanitize content before display
+          setContent(sanitizeSnippetContent(rawText))
+        }
         setShortcut(Math.random().toString(36).substring(2, 6))
         setVisible(true)
         setTimeout(() => {
@@ -52,6 +76,13 @@ export default function SaveModal() {
     e.preventDefault()
     if (!shortcut || !content) return
     setError("")
+
+    // Validate shortcut before saving
+    const shortcutResult = validateShortcut(shortcut)
+    if (!shortcutResult.valid) {
+      setError(shortcutResult.error || "Invalid shortcut.")
+      return
+    }
     
     try {
       await saveSnippet(shortcut, content)
@@ -61,8 +92,15 @@ export default function SaveModal() {
       setTimeout(() => {
         setShowToast(false)
       }, 3000)
-    } catch (err: any) {
-      setError(err.message)
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : String(err)
+      if (message === "FREE_LIMIT_REACHED") {
+        setError("You have reached the free tier limit (10 snippets). Upgrade to Pro for unlimited snippets.")
+      } else if (message.includes("Shortcut already exists")) {
+        setError("A snippet with this shortcut already exists. Please choose a different shortcut.")
+      } else {
+        setError("Failed to save snippet. Please try again.")
+      }
     }
   }
 
@@ -72,9 +110,7 @@ export default function SaveModal() {
         <div className="fixed inset-0 z-[999999] flex items-center justify-center bg-black/40 backdrop-blur-sm font-body">
           <div className="bg-white rounded-2xl shadow-2xl border border-sand p-6 w-[400px] max-w-full m-4 transform transition-all">
             <h2 className="text-xl font-display font-bold text-ink mb-3 flex items-center gap-2">
-              <div className="w-6 h-6 bg-ink rounded-md flex items-center justify-center">
-                <span className="text-cream font-display font-bold text-xs">T</span>
-              </div>
+              <img src={iconUrl} alt="Texty" className="w-6 h-6 rounded-md" />
               Save to Texty
             </h2>
             <div className="bg-cream border border-sand rounded-xl p-4 mb-5 max-h-32 overflow-y-auto" style={{ scrollbarWidth: 'thin' }}>
@@ -96,7 +132,11 @@ export default function SaveModal() {
                     ref={inputRef}
                     type="text"
                     value={shortcut}
-                    onChange={e => setShortcut(e.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, ''))}
+                    onChange={e => {
+                    const val = e.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, '')
+                    const result = validateShortcut(val)
+                    if (result.valid || val === "") setShortcut(val)
+                  }}
                     className="flex-1 bg-white px-3 py-2.5 text-sm focus:outline-none font-mono text-ink"
                     placeholder="shortcut"
                     required

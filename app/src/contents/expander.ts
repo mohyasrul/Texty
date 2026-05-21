@@ -1,10 +1,21 @@
 import type { PlasmoCSConfig } from "plasmo"
 import { Storage } from "@plasmohq/storage"
 import type { Snippet } from "../services/storage"
+import { isSensitiveField } from "./sensitive-field"
 
 export const config: PlasmoCSConfig = {
   matches: ["<all_urls>"],
-  all_frames: true
+  all_frames: true, // Needs to be true for iframes like Gmail, Notion, etc
+  exclude_matches: [
+    "https://accounts.google.com/*",
+    "https://login.microsoftonline.com/*",
+    "https://login.live.com/*",
+    "https://*.stripe.com/*",
+    "https://chrome.google.com/webstore/*",
+    "https://chromewebstore.google.com/*",
+    "https://addons.mozilla.org/*",
+    "https://microsoftedge.microsoft.com/addons/*"
+  ]
 }
 
 const storage = new Storage({ area: "local" })
@@ -75,7 +86,7 @@ const handleUndoKey = (e: KeyboardEvent) => {
           selection.addRange(range)
         }
         
-        ;(target as HTMLElement).dispatchEvent(new Event('input', { bubbles: true }))
+        (target as HTMLElement).dispatchEvent(new Event('input', { bubbles: true }))
       }
       
       // Remove entry after undo
@@ -91,10 +102,15 @@ const handleInput = (e: Event) => {
   const target = e.target as HTMLElement
   if (!target) return
 
+  // Security: skip sensitive fields (passwords, payment, login forms, etc.)
+  if (isSensitiveField(target)) return
+
   try {
     if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) {
-      // Check if the input type supports selection (e.g. text, search, url, tel, password)
-      if (target instanceof HTMLInputElement && !/^(text|search|url|tel|password)$/i.test(target.type)) {
+      // Check if the input type supports selection (e.g. text, search, url)
+      // Note: `tel` is excluded unless explicitly enabled because phone fields
+      // are often adjacent to sensitive flows.
+      if (target instanceof HTMLInputElement && !/^(text|search|url)$/i.test(target.type)) {
         return
       }
 
@@ -105,7 +121,8 @@ const handleInput = (e: Event) => {
       
       const textBeforeCursor = value.substring(0, selectionStart)
       
-      if (textBeforeCursor.endsWith(' ')) {
+      // Trigger on ANY whitespace (Space, Enter, Non-breaking space)
+      if (/\s$/.test(textBeforeCursor)) {
         const words = textBeforeCursor.trimEnd().split(/\s+/)
         const lastWord = words[words.length - 1]
         
@@ -114,6 +131,10 @@ const handleInput = (e: Event) => {
           const snippet = snippets.find(s => s.shortcut === shortcut)
           
           if (snippet) {
+            // Get the exact trailing whitespace that triggered this
+            const trailingMatch = textBeforeCursor.match(/\s+$/)
+            const trailingWhitespace = trailingMatch ? trailingMatch[0] : " "
+            
             // Save undo snapshot before expansion
             undoBuffer.set(target, {
               target,
@@ -122,8 +143,8 @@ const handleInput = (e: Event) => {
               expandedAt: Date.now()
             })
             
-            const startIndex = selectionStart - lastWord.length - 1
-            const newTextBeforeCursor = value.substring(0, startIndex) + snippet.content + ' '
+            const startIndex = selectionStart - lastWord.length - trailingWhitespace.length
+            const newTextBeforeCursor = value.substring(0, startIndex) + snippet.content + trailingWhitespace
             
             target.value = newTextBeforeCursor + value.substring(selectionStart)
             
@@ -144,7 +165,9 @@ const handleInput = (e: Event) => {
         const offset = selection.focusOffset
         
         const textBeforeCursor = text.substring(0, offset)
-        if (textBeforeCursor.endsWith(' ')) {
+        
+        // Trigger on ANY whitespace (Space, Enter, Non-breaking space)
+        if (/\s$/.test(textBeforeCursor)) {
           const words = textBeforeCursor.trimEnd().split(/\s+/)
           const lastWord = words[words.length - 1]
           
@@ -153,18 +176,21 @@ const handleInput = (e: Event) => {
             const snippet = snippets.find(s => s.shortcut === shortcut)
             
             if (snippet) {
+              const trailingMatch = textBeforeCursor.match(/\s+$/)
+              const trailingWhitespace = trailingMatch ? trailingMatch[0] : " "
+              
               // Save undo snapshot before expansion (contentEditable)
               undoBuffer.set(target, {
                 target,
-                originalValue: '', // Not used for contentEditable
-                originalSelectionStart: 0, // Not used for contentEditable
+                originalValue: '',
+                originalSelectionStart: 0,
                 originalTextContent: text,
                 originalOffset: offset,
                 originalNode: node,
                 expandedAt: Date.now()
               })
               
-              const startIndex = offset - lastWord.length - 1
+              const startIndex = offset - lastWord.length - trailingWhitespace.length
               
               const range = document.createRange()
               range.setStart(node, startIndex)
@@ -181,13 +207,13 @@ const handleInput = (e: Event) => {
                 }
               })
               
-              const afterNode = document.createTextNode(' ')
+              const afterNode = document.createTextNode(trailingWhitespace)
               frag.appendChild(afterNode)
               
               range.insertNode(frag)
               
               const newRange = document.createRange()
-              newRange.setStart(afterNode, 1)
+              newRange.setStart(afterNode, trailingWhitespace.length)
               newRange.collapse(true)
               selection.removeAllRanges()
               selection.addRange(newRange)

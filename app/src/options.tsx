@@ -1,12 +1,113 @@
 import { useState, useRef } from "react"
 import { useStorage } from "@plasmohq/storage/hook"
 import type { Snippet } from "./services/storage"
+import { importSnippets, deleteSnippet, getSnippets, validatePrefix, validateShortcut } from "./services/storage"
 import { Storage } from "@plasmohq/storage"
 import type { License } from "./services/license"
-import { activate, setLicense, getDeviceId } from "./services/license"
+import { activate, getDeviceId, deactivate, FREE_SNIPPET_LIMIT, UPGRADE_URL } from "./services/license"
+import iconUrl from "data-base64:../assets/icon48.png"
 import "./style.css"
 
 const storage = new Storage({ area: "local" })
+
+/**
+ * Reusable confirm dialog that returns a Promise<boolean>.
+ */
+function ConfirmDialog({
+  open,
+  title,
+  message,
+  confirmLabel,
+  danger,
+  onConfirm,
+  onCancel
+}: {
+  open: boolean
+  title: string
+  message: string
+  confirmLabel?: string
+  danger?: boolean
+  onConfirm: () => void
+  onCancel: () => void
+}) {
+  if (!open) return null
+  
+  return (
+    <div 
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="confirm-title"
+    >
+      <div className="bg-white rounded-2xl shadow-2xl border border-sand w-full max-w-sm overflow-hidden">
+        <div className="p-6">
+          <h2 id="confirm-title" className="text-lg font-display font-bold text-ink mb-3">{title}</h2>
+          <p className="text-sm text-muted leading-relaxed">{message}</p>
+        </div>
+        <div className="px-6 py-4 border-t border-sand bg-cream/50 flex justify-end gap-2">
+          <button
+            onClick={onCancel}
+            className="px-4 py-2 text-sm font-medium text-ink bg-white border border-sand rounded-xl hover:bg-sand/30 transition-all"
+          >
+            Cancel
+          </button>
+          <button
+            onClick={onConfirm}
+            className={`px-4 py-2 text-sm font-medium text-white rounded-xl transition-all ${
+              danger 
+                ? "bg-accent hover:bg-accent-dark" 
+                : "bg-ink hover:bg-ink/90"
+            }`}
+          >
+            {confirmLabel || "Confirm"}
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/**
+ * Toast/Alert dialog for informational messages.
+ */
+function AlertDialog({
+  open,
+  message,
+  onClose
+}: {
+  open: boolean
+  message: string
+  onClose: () => void
+}) {
+  if (!open) return null
+  
+  return (
+    <div 
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4"
+      role="dialog"
+      aria-modal="true"
+    >
+      <div className="bg-white rounded-2xl shadow-2xl border border-sand w-full max-w-sm overflow-hidden">
+        <div className="p-6">
+          <div className="w-12 h-12 bg-accent/10 rounded-full flex items-center justify-center mx-auto mb-4">
+            <svg className="w-6 h-6 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </div>
+          <p className="text-sm text-ink/80 leading-relaxed text-center">{message}</p>
+        </div>
+        <div className="px-6 py-4 border-t border-sand bg-cream/50">
+          <button
+            onClick={onClose}
+            className="w-full py-2.5 bg-ink text-cream rounded-xl text-sm font-medium hover:bg-ink/90 transition-all"
+          >
+            OK
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
 
 export default function Options() {
   const [snippets, setSnippets] = useStorage<Snippet[]>({ key: "texty_snippets", instance: storage }, [])
@@ -19,6 +120,12 @@ export default function Options() {
   const [licenseError, setLicenseError] = useState("")
   const [licenseLoading, setLicenseLoading] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
+  
+  // Modal dialogs state
+  const [confirmDelete, setConfirmDelete] = useState<string | null>(null)
+  const [confirmDeactivate, setConfirmDeactivate] = useState(false)
+  const [alertMessage, setAlertMessage] = useState("")
+  const [isImporting, setIsImporting] = useState(false)
 
   const filteredSnippets = snippets.filter(s => 
     s.shortcut.toLowerCase().includes(searchTerm.toLowerCase()) || 
@@ -26,9 +133,21 @@ export default function Options() {
   )
 
   const handleDelete = (id: string) => {
-    if (confirm("Are you sure you want to delete this snippet?")) {
-      setSnippets(snippets.filter(s => s.id !== id))
-      if (selectedId === id) setSelectedId(null)
+    setConfirmDelete(id)
+  }
+
+  const executeDelete = async () => {
+    if (confirmDelete) {
+      try {
+        await deleteSnippet(confirmDelete)
+        // Refresh snippets from storage to ensure integrity
+        const fresh = await getSnippets()
+        setSnippets(fresh)
+        if (selectedId === confirmDelete) setSelectedId(null)
+      } catch (err) {
+        setAlertMessage("Failed to delete snippet. Please try again.")
+      }
+      setConfirmDelete(null)
     }
   }
 
@@ -46,44 +165,58 @@ export default function Options() {
     const file = e.target.files?.[0]
     if (!file) return
 
+    // Validate MIME type and extension
+    const validTypes = ['application/json', 'text/json']
+    const validExt = file.name.toLowerCase().endsWith('.json')
+    if (!validTypes.includes(file.type) && !validExt) {
+      setAlertMessage("Invalid file type. Please select a .json file.")
+      if (fileInputRef.current) fileInputRef.current.value = ""
+      return
+    }
+
+    setIsImporting(true)
     const reader = new FileReader()
-    reader.onload = (event) => {
+    
+    reader.onerror = () => {
+      setAlertMessage("Failed to read file. Please try again.")
+      setIsImporting(false)
+      if (fileInputRef.current) fileInputRef.current.value = ""
+    }
+    
+    reader.onload = async (event) => {
       try {
         const importedData = JSON.parse(event.target?.result as string)
         if (Array.isArray(importedData)) {
-          const validSnippets = importedData.filter(s => s.shortcut && typeof s.content === "string")
+          // Validate shortcuts before importing
+          const validSnippets = importedData.filter(s => {
+            const isValidShortcut = validateShortcut(s.shortcut || "")
+            return isValidShortcut.valid && typeof s.content === "string"
+          })
+          const invalidCount = importedData.length - validSnippets.length
           if (validSnippets.length > 0) {
-            const newSnippets = [...snippets]
-            let mergedCount = 0
+            const result = await importSnippets(
+              validSnippets.map(s => ({ shortcut: s.shortcut, content: s.content }))
+            )
             
-            validSnippets.forEach(imp => {
-              const existingIdx = newSnippets.findIndex(s => s.shortcut === imp.shortcut)
-              const impSnippet = {
-                id: imp.id || crypto.randomUUID(),
-                shortcut: imp.shortcut,
-                content: imp.content,
-                createdAt: imp.createdAt || Date.now()
-              }
-              if (existingIdx !== -1) {
-                newSnippets[existingIdx] = impSnippet
-              } else {
-                newSnippets.push(impSnippet)
-              }
-              mergedCount++
-            })
-            
-            setSnippets(newSnippets)
-            alert(`Successfully imported ${mergedCount} snippets!`)
+            // Build detailed skipped info
+            let msg = `Imported ${result.imported} snippets.`
+            if (invalidCount > 0) msg = `${invalidCount} rows rejected (invalid shortcut). ` + msg
+            if (result.skipped > 0) {
+              const skippedShortcuts = validSnippets.slice(-result.skipped).map(s => s.shortcut).join(', ')
+              msg += ` ${result.skipped} skipped (already exist: ${skippedShortcuts}).`
+            }
+            if (result.limitReached) msg += ` Import stopped at Free tier limit (${FREE_SNIPPET_LIMIT}). Upgrade to Pro for unlimited snippets.`
+            setAlertMessage(msg)
           } else {
-            alert("No valid snippets found in the file.")
+            setAlertMessage("No valid snippets found in the file.")
           }
         } else {
-          alert("Invalid file format. Expected an array of snippets.")
+          setAlertMessage("Invalid file format. Expected an array of snippets.")
         }
       } catch (err) {
-        alert("Error parsing JSON file.")
+        setAlertMessage("Error parsing JSON file.")
       }
-      
+      setIsImporting(false)
       if (fileInputRef.current) fileInputRef.current.value = ""
     }
     reader.readAsText(file)
@@ -103,27 +236,50 @@ export default function Options() {
       const activatedLicense = await activate(licenseKey.trim(), deviceId)
       setLicenseState(activatedLicense)
       setLicenseKey("")
-      alert("License activated successfully!")
-    } catch (err: any) {
-      if (err.message === "INVALID_KEY_FORMAT") {
+      setAlertMessage("License activated successfully!")
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : String(err)
+      if (message === "INVALID_KEY_FORMAT") {
         setLicenseError("Invalid license key format. Expected: TXTY-XXXX-XXXX-XXXX-XXXX")
-      } else if (err.message === "DEVICE_LIMIT_REACHED") {
+      } else if (message === "DEVICE_LIMIT_REACHED") {
         setLicenseError("Device limit reached. Please deactivate on another device first.")
-      } else if (err.message === "LICENSE_NOT_FOUND") {
+      } else if (message === "LICENSE_NOT_FOUND") {
         setLicenseError("License key not found. Please check your key.")
+      } else if (message === "REQUEST_TIMEOUT") {
+        setLicenseError("Connection timed out. Please check your internet and try again.")
       } else {
-        setLicenseError(err.message || "Activation failed. Please try again.")
+        setLicenseError(message || "Activation failed. Please try again.")
       }
     } finally {
       setLicenseLoading(false)
     }
   }
 
-  const handleDeactivateLicense = async () => {
-    if (confirm("Are you sure you want to deactivate your license? You'll revert to the Free tier.")) {
-      await setLicense({ tier: "free" })
+  const handleDeactivateLicense = () => {
+    setConfirmDeactivate(true)
+  }
+
+  const executeDeactivate = async () => {
+    setConfirmDeactivate(false)
+    setLicenseLoading(true)
+    try {
+      await deactivate()
       setLicenseState({ tier: "free" })
+    } catch (err) {
+      console.error("Deactivation error:", err)
+    } finally {
+      setLicenseLoading(false)
     }
+  }
+
+  const handleForceRevalidate = () => {
+    chrome.runtime.sendMessage({ action: "FORCE_REVALIDATE" }, (response) => {
+      if (response?.success) {
+        setAlertMessage(`License validated: ${response.tier.toUpperCase()}`)
+      } else {
+        setAlertMessage(`Validation failed: ${response?.error || "Unknown error"}`)
+      }
+    })
   }
 
   const maskLicenseKey = (key: string) => {
@@ -138,9 +294,7 @@ export default function Options() {
       {/* Header Bar */}
       <header className="h-16 bg-white border-b border-sand px-6 flex items-center justify-between shrink-0 z-10">
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 bg-ink rounded-lg flex items-center justify-center shadow-sm">
-            <span className="text-cream font-display font-bold text-sm">T</span>
-          </div>
+          <img src={iconUrl} alt="Texty" className="w-8 h-8 rounded-lg shadow-sm" />
           <h1 className="text-xl font-display font-bold text-ink">Texty Dashboard</h1>
         </div>
         <button 
@@ -265,9 +419,7 @@ export default function Options() {
                   <span className={`inline-block px-2 py-1 rounded-md text-xs font-mono font-semibold ${
                     license.tier === "free" 
                       ? "bg-sand border border-sand text-muted" 
-                      : license.tier === "lifetime"
-                      ? "bg-ink text-cream border border-ink"
-                      : "bg-accent text-white border border-accent"
+                      : "bg-ink text-cream border border-ink"
                   }`}>
                     {license.tier.toUpperCase()}
                   </span>
@@ -295,9 +447,9 @@ export default function Options() {
                       </p>
                     )}
                     <p className="text-xs text-muted">
-                      Don't have a key?{" "}
+                      Don&apos;t have a key?{" "}
                       <a
-                        href="https://texty.app/#harga"
+                        href={UPGRADE_URL}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="text-accent hover:underline font-medium"
@@ -320,12 +472,20 @@ export default function Options() {
                         </p>
                       )}
                     </div>
-                    <button
-                      onClick={handleDeactivateLicense}
-                      className="w-full bg-white border border-sand hover:border-accent/30 hover:bg-accent/5 text-ink font-medium py-2.5 rounded-xl transition-all text-sm"
-                    >
-                      Deactivate License
-                    </button>
+                    <div className="flex gap-2">
+                      <button
+                        onClick={handleForceRevalidate}
+                        className="flex-1 bg-white border border-sand hover:border-accent/30 hover:bg-accent/5 text-ink font-medium py-2.5 rounded-xl transition-all text-sm"
+                      >
+                        Validate
+                      </button>
+                      <button
+                        onClick={handleDeactivateLicense}
+                        className="flex-1 bg-white border border-sand hover:border-accent/30 hover:bg-accent/5 text-ink font-medium py-2.5 rounded-xl transition-all text-sm"
+                      >
+                        Deactivate
+                      </button>
+                    </div>
                   </div>
                 )}
               </div>
@@ -339,7 +499,18 @@ export default function Options() {
                 <input
                   type="text"
                   value={prefix}
-                  onChange={e => setPrefix(e.target.value)}
+                  onChange={e => {
+                    const val = e.target.value
+                    const result = validatePrefix(val)
+                    if (result.valid) {
+                      setPrefix(val)
+                    } else if (val === "") {
+                      // Allow user to clear field, but don't save invalid
+                      setPrefix(val)
+                    }
+                    // Invalid non-empty values: silently ignore save
+                    // User sees validation message via placeholder/default
+                  }}
                   className="w-full bg-cream border border-sand rounded-xl px-4 py-2.5 font-mono focus:outline-none focus:ring-1 focus:ring-accent/40 focus:border-accent/40 transition-all text-sm"
                   placeholder=";;"
                 />
@@ -370,7 +541,7 @@ export default function Options() {
                     />
                     <label 
                       htmlFor="import-file"
-                      className="w-full flex items-center justify-center gap-2 bg-white border border-sand hover:border-accent/30 hover:bg-accent/5 text-ink font-medium py-2.5 px-4 rounded-xl cursor-pointer transition-all text-sm"
+                      className={`w-full flex items-center justify-center gap-2 bg-white border border-sand hover:border-accent/30 hover:bg-accent/5 text-ink font-medium py-2.5 px-4 rounded-xl transition-all text-sm ${isImporting ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
                     >
                       <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
                       Import Backup (JSON)
@@ -390,6 +561,35 @@ export default function Options() {
           </div>
         </div>
       )}
+
+      {/* Confirm Delete Dialog */}
+      <ConfirmDialog
+        open={confirmDelete !== null}
+        title="Delete Snippet"
+        message="Are you sure you want to delete this snippet? This action cannot be undone."
+        confirmLabel="Delete"
+        danger
+        onConfirm={executeDelete}
+        onCancel={() => setConfirmDelete(null)}
+      />
+
+      {/* Confirm Deactivate Dialog */}
+      <ConfirmDialog
+        open={confirmDeactivate}
+        title="Deactivate License"
+        message="Are you sure you want to deactivate your license? You will revert to the Free tier."
+        confirmLabel="Deactivate"
+        danger
+        onConfirm={executeDeactivate}
+        onCancel={() => setConfirmDeactivate(false)}
+      />
+
+      {/* Alert Dialog */}
+      <AlertDialog
+        open={alertMessage !== ""}
+        message={alertMessage}
+        onClose={() => setAlertMessage("")}
+      />
     </div>
   )
 }

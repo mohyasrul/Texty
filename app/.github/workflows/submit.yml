@@ -1,32 +1,116 @@
 name: "Submit to Web Store"
 on:
   workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Deployment environment'
+        required: true
+        default: 'production'
 
 jobs:
-  build:
+  lint:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./app
     steps:
-      - uses: actions/checkout@v3
-      - name: Cache pnpm modules
-        uses: actions/cache@v3
+      - uses: actions/checkout@v4
+      - name: Setup Node.js 20.x
+        uses: actions/setup-node@v4
         with:
-          path: ~/.pnpm-store
-          key: ${{ runner.os }}-${{ hashFiles('**/pnpm-lock.yaml') }}
-          restore-keys: |
-            ${{ runner.os }}-
-      - uses: pnpm/action-setup@v2.2.4
+          node-version: 20.x
+          cache: 'npm'
+          cache-dependency-path: app/package-lock.json
+      - name: Install dependencies
+        run: npm ci
+      - name: Run typecheck
+        run: npm run typecheck
+      - name: Run lint
+        run: npm run lint
+      - name: Run tests
+        run: npm test
+      - name: Verify extension assets exist
+        run: |
+          test -f assets/icon16.png
+          test -f assets/icon32.png
+          test -f assets/icon48.png
+          test -f assets/icon128.png
+      - name: Verify store assets exist
+        run: |
+          test -f store-assets/screenshot-1-popup.png
+          test -f store-assets/screenshot-2-dashboard.png
+          test -f store-assets/screenshot-3-save-modal.png
+          test -f store-assets/screenshot-4-onboarding.png
+          test -f store-assets/promo-tile-small.png
+      - name: Verify no stale popup.tsx at root
+        run: test ! -f popup.tsx
+
+  build:
+    needs: lint
+    runs-on: ubuntu-latest
+    environment: production
+    defaults:
+      run:
+        working-directory: ./app
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup Node.js 20.x
+        uses: actions/setup-node@v4
         with:
-          version: latest
-          run_install: true
-      - name: Use Node.js 16.x
-        uses: actions/setup-node@v3.4.1
-        with:
-          node-version: 16.x
-          cache: "pnpm"
+          node-version: 20.x
+          cache: 'npm'
+          cache-dependency-path: app/package-lock.json
+      - name: Install dependencies
+        run: npm ci
       - name: Build the extension
-        run: pnpm build
+        run: npm run build
+        env:
+          PLASMO_PUBLIC_API_BASE: ${{ secrets.PLASMO_PUBLIC_API_BASE || 'https://textysnippets.vercel.app' }}
+      - name: Verify built manifest
+        run: |
+          MANIFEST="build/chrome-mv3-prod/manifest.json"
+          test -f "$MANIFEST"
+          # Check manifest_version is 3
+          grep -q '"manifest_version": *3' "$MANIFEST"
+          # Verify host_permissions exist with only textysnippets.vercel.app
+          grep -q 'textysnippets.vercel.app' "$MANIFEST"
+          # Verify no other origins leaked
+          ! grep -q 'texty\.app' "$MANIFEST" || (echo "ERROR: texty.app found in manifest" && false)
+          # Verify CSP connect-src is restricted
+          grep -q 'connect-src' "$MANIFEST"
+          # Verify default_locale
+          grep -q '"default_locale": "en"' "$MANIFEST"
+          echo "Manifest verification passed"
+      - name: Scan built artifacts for forbidden content
+        run: |
+          BUILD_DIR="build/chrome-mv3-prod"
+          echo "Scanning for remote script URLs..."
+          ! grep -rqP 'https?://[^/]+/(?!textysnippets\.vercel\.app)[a-zA-Z0-9].*\.js' "$BUILD_DIR" --include="*.js" --include="*.html" 2>/dev/null || (echo "ERROR: Remote script URL found" && false)
+          echo "Scanning for eval() usage..."
+          ! grep -rq '\beval\s*(' "$BUILD_DIR" --include="*.js" 2>/dev/null || (echo "ERROR: eval() found in built code" && false)
+          echo "Scanning for new Function() usage..."
+          ! grep -rqP 'new\s+Function\s*\(' "$BUILD_DIR" --include="*.js" 2>/dev/null || (echo "ERROR: new Function() found in built code" && false)
+          echo "Scanning for source maps..."
+          ! find "$BUILD_DIR" -name "*.map" | grep -q . || (echo "ERROR: Source maps found in build" && false)
+          echo "Scanning for .env files..."
+          ! find "$BUILD_DIR" -name ".env*" | grep -q . || (echo "ERROR: .env files found in build" && false)
+          echo "Scanning for node_modules..."
+          ! find "$BUILD_DIR" -name "node_modules" -type d | grep -q . || (echo "ERROR: node_modules found in build" && false)
+          echo "Artifact scan passed"
       - name: Package the extension into a zip artifact
-        run: pnpm package
+        run: npm run package
+      - name: Verify ZIP contents
+        run: |
+          ZIP="build/chrome-mv3-prod.zip"
+          test -f "$ZIP"
+          echo "Checking manifest inside ZIP..."
+          unzip -p "$ZIP" manifest.json | python3 -c "
+import json, sys
+m = json.load(sys.stdin)
+assert m.get('manifest_version') == 3, 'manifest_version != 3'
+assert 'textysnippets.vercel.app' in json.dumps(m), 'Missing textysnippets.vercel.app in manifest'
+print('ZIP manifest check passed')
+          "
       - name: Browser Platform Publish
         uses: PlasmoHQ/bpp@v3
         with:

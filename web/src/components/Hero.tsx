@@ -1,13 +1,13 @@
 "use client"
 import { useState, useEffect } from 'react';
-import { Download } from 'lucide-react';
+import { Clock } from 'lucide-react';
 
 export default function Hero({ dict }: { dict: any }) {
   const [typedText, setTypedText] = useState("");
   const [showResult, setShowResult] = useState(false);
   
   useEffect(() => {
-    const heroShortcut = ';;harga';
+    const heroShortcut = dict.demoShortcut || ';;harga';
     
     let isMounted = true;
     
@@ -39,11 +39,15 @@ export default function Hero({ dict }: { dict: any }) {
     runAnimation();
     
     return () => { isMounted = false; };
-  }, []);
+  }, [dict.demoShortcut]);
 
   const handleInstall = () => {
-    const cwsUrl = process.env.NEXT_PUBLIC_CWS_URL || '#'
-    window.location.href = cwsUrl
+    const cwsUrl = process.env.NEXT_PUBLIC_CWS_URL
+    if (cwsUrl) {
+      window.open(cwsUrl, '_blank')
+    } else {
+      alert(dict.installReviewMsg)
+    }
   }
 
   return (
@@ -72,8 +76,8 @@ export default function Hero({ dict }: { dict: any }) {
                         {dict.desc}
                     </p>
                     <div className="flex flex-col sm:flex-row items-center gap-4 justify-center lg:justify-start">
-                        <button onClick={handleInstall} className="btn-primary flex items-center justify-center gap-2 px-8 py-4 bg-ink text-cream text-base font-semibold rounded-lg hover:bg-accent hover:-translate-y-1 hover:shadow-lg hover:shadow-accent/20 transition-all duration-300 w-full sm:w-auto">
-                            <Download className="w-5 h-5" />
+                        <button onClick={handleInstall} title={dict.installReviewMsg} className="btn-primary flex items-center justify-center gap-2 px-8 py-4 bg-ink/80 text-cream text-base font-semibold rounded-lg hover:bg-ink hover:-translate-y-1 hover:shadow-lg hover:shadow-accent/20 transition-all duration-300 w-full sm:w-auto cursor-pointer">
+                            <Clock className="w-5 h-5" />
                             {dict.installBtn}
                         </button>
                     </div>
@@ -103,8 +107,8 @@ export default function Hero({ dict }: { dict: any }) {
                             </div>
                         </div>
                         <div className="px-4 py-3 min-h-[170px] text-sm text-ink/80 leading-relaxed">
-                            <p>Halo, terima kasih sudah menghubungi kami.</p>
-                            <p className="mt-2">Berikut informasi yang Anda minta:</p>
+                            <p>{dict.demoP1}</p>
+                            <p className="mt-2">{dict.demoP2}</p>
                             
                             {!showResult ? (
                               <div className="mt-1">
@@ -113,7 +117,7 @@ export default function Hero({ dict }: { dict: any }) {
                               </div>
                             ) : (
                               <p className="mt-1 text-ink/70 leading-relaxed text-[13px] expand-flash whitespace-pre-wrap">
-                                Berikut daftar harga paket kami:<br/>• Basic — Rp 99.000/bln<br/>• Pro — Rp 249.000/bln<br/>• Enterprise — Hubungi kami
+                                {dict.demoResult}
                               </p>
                             )}
                         </div>

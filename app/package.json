@@ -1,13 +1,18 @@
 {
-  "name": "app",
-  "displayName": "App",
-  "version": "0.0.1",
-  "description": "Texty - The Pragmatic Expander",
-  "author": "Plasmo Corp. <foss@plasmo.com>",
+  "name": "texty-extension",
+  "displayName": "Texty",
+  "version": "1.0.0",
+  "description": "Lightweight text expander: type short triggers and Texty replaces them with full snippets on any website.",
+  "author": "Texty",
+  "homepage_url": "https://textysnippets.vercel.app",
   "scripts": {
     "dev": "plasmo dev",
-    "build": "plasmo build",
-    "package": "plasmo package"
+    "build": "plasmo build && node scripts/copy-locales.js",
+    "package": "plasmo package",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src/ --ext .ts,.tsx",
+    "test": "vitest run",
+    "test:watch": "vitest"
   },
   "dependencies": {
     "@plasmohq/storage": "^1.15.0",
@@ -21,20 +26,39 @@
     "@types/node": "20.11.5",
     "@types/react": "18.2.48",
     "@types/react-dom": "18.2.18",
+    "@typescript-eslint/eslint-plugin": "^7.18.0",
+    "@typescript-eslint/parser": "^7.18.0",
+    "@vitest/ui": "^1.6.1",
     "autoprefixer": "^10.5.0",
+    "eslint": "^8.57.1",
+    "eslint-plugin-react": "^7.37.5",
+    "jsdom": "^29.1.1",
     "postcss": "^8.5.14",
     "prettier": "3.2.4",
     "tailwindcss": "^3.4.19",
-    "typescript": "5.3.3"
+    "typescript": "5.3.3",
+    "vitest": "^1.6.1"
   },
   "manifest": {
+    "name": "__MSG_extName__",
+    "description": "__MSG_extDescription__",
+"homepage_url": "https://textysnippets.vercel.app",
+    "default_locale": "en",
+    "minimum_chrome_version": "116",
+    "action": {
+      "default_popup": "popup.html",
+      "default_title": "Texty"
+    },
     "permissions": [
       "contextMenus",
       "storage",
       "alarms"
     ],
     "host_permissions": [
-      "https://*/*"
-    ]
+      "https://textysnippets.vercel.app/api/license/*"
+    ],
+    "content_security_policy": {
+      "extension_pages": "default-src 'self'; script-src 'self'; object-src 'none'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; connect-src 'self' https://textysnippets.vercel.app"
+    }
   }
 }
