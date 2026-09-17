@@ -10,12 +10,12 @@ const path = require('path')
 const envPath = path.join(__dirname, '..', '.env')
 const outputPath = path.join(__dirname, '..', 'src', 'services', 'api-secret.ts')
 
-// Read .env
-const envContent = fs.readFileSync(envPath, 'utf8')
+// Read .env if present, otherwise fallback to process.env
+const envContent = fs.existsSync(envPath) ? fs.readFileSync(envPath, 'utf8') : ''
 const lines = envContent.split('\n')
 
-let apiSecret = ''
-let apiBase = ''
+let apiSecret = process.env.PLASMO_PUBLIC_LICENSE_API_SECRET || ''
+let apiBase = process.env.PLASMO_PUBLIC_API_BASE || ''
 
 for (const line of lines) {
   const trimmed = line.trim()
