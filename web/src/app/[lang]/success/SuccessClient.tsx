@@ -1,7 +1,8 @@
 "use client"
 
 import { useState, useCallback } from "react"
-import { Clock } from "lucide-react"
+import { Download } from "lucide-react"
+import { CHROME_STORE_URL } from "@/lib/urls"
 
 type SuccessContent = {
   title: string
@@ -19,14 +20,12 @@ type SuccessContent = {
 export default function SuccessClient({
   licenseKey,
   t,
-  lang
 }: {
   licenseKey: string
   t: SuccessContent
-  lang: string
+  lang?: string
 }) {
   const [copied, setCopied] = useState(false)
-  const [polling, setPolling] = useState(false)
 
   const handleCopy = useCallback(() => {
     navigator.clipboard.writeText(licenseKey)
@@ -34,22 +33,10 @@ export default function SuccessClient({
     setTimeout(() => setCopied(false), 2000)
   }, [licenseKey])
 
-  const handleRefresh = useCallback(() => {
-    setPolling(true)
-    window.location.reload()
-  }, [])
-
   const handleInstall = useCallback(() => {
-    const cwsUrl = process.env.NEXT_PUBLIC_CWS_URL
-    if (cwsUrl) {
-      window.open(cwsUrl, '_blank')
-    } else {
-      const msg = lang === 'id'
-        ? 'Texty sedang dalam proses review oleh Google Chrome Web Store. Kami perkirakan akan tersedia dalam 1–2 minggu. Terima kasih atas kesabaran Anda!'
-        : 'Texty is currently under review by Google Chrome Web Store. We expect to be available within 1–2 weeks. Thank you for your patience!'
-      alert(msg)
-    }
-  }, [lang])
+    const cwsUrl = process.env.NEXT_PUBLIC_CWS_URL || CHROME_STORE_URL
+    window.open(cwsUrl, '_blank', 'noopener,noreferrer')
+  }, [])
 
   return (
     <div className="min-h-screen bg-[#FAF7F2] flex items-center justify-center p-4">
@@ -96,7 +83,7 @@ export default function SuccessClient({
           onClick={handleInstall}
           className="block w-full py-3 bg-[#1C1C1C]/80 text-white rounded-xl font-medium hover:bg-[#1C1C1C] transition-colors mb-2 cursor-pointer inline-flex items-center justify-center gap-2"
         >
-          <Clock className="w-4 h-4" />
+          <Download className="w-4 h-4" />
           {t.installExt}
         </button>
 

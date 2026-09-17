@@ -47,6 +47,12 @@ export default function Footer({ dict, lang }: { dict: any; lang: string }) {
           </div>
         </div>
 
+        <div className="mt-10 flex justify-center">
+          <a href="https://www.producthunt.com/products/texty-type-less-expand-instantly?embed=true&amp;utm_source=badge-featured&amp;utm_medium=badge&amp;utm_campaign=badge-texty-type-less-expand-instantly" target="_blank" rel="noopener noreferrer">
+            <img alt="Texty: Type Less, Expand Instantly - Stop Retyping. Start Expanding. | Product Hunt" width="250" height="54" src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1156965&amp;theme=light&amp;t=1779870161506" className="h-[54px] w-auto opacity-80 hover:opacity-100 transition-opacity" />
+          </a>
+        </div>
+
         <div className="mt-12 pt-6 border-t border-sand flex flex-col md:flex-row items-center justify-between gap-4">
           <p className="text-xs text-muted/60">{dict.copyright}</p>
           <p className="text-xs text-muted/60">{dict.madeWith}</p>

@@ -3,11 +3,6 @@ Texty adalah Chrome Extension text expander (Plasmo + React + Tailwind) dengan f
 
 ### 2. Outline Lengkap `ROADMAP.md`
 
-#### Bagian 0 — Executive Summary
-- Ringkasan 1 paragraf status proyek saat ini (extension MVP sudah jalan, landing page statis tanpa payment).
-- Tabel "Status Saat Ini" vs "Target Setelah Implementasi" dengan kolom: Komponen | Sekarang | Target.
-- Komponen yang dipetakan: Extension Core, Cloud Sync, Auth, Pricing Page, Payment (Intl), Payment (ID), License Validation, Analytics.
-
 #### Bagian 1 — Improvement Chrome Extension (`app/`)
 Susun sebagai checklist berprioritas (P0/P1/P2):
 

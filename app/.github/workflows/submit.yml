@@ -65,15 +65,15 @@ jobs:
       - name: Build the extension
         run: npm run build
         env:
-          PLASMO_PUBLIC_API_BASE: ${{ secrets.PLASMO_PUBLIC_API_BASE || 'https://textysnippets.vercel.app' }}
+          PLASMO_PUBLIC_API_BASE: ${{ secrets.PLASMO_PUBLIC_API_BASE || 'https://texty.algorhytme.site' }}
       - name: Verify built manifest
         run: |
           MANIFEST="build/chrome-mv3-prod/manifest.json"
           test -f "$MANIFEST"
           # Check manifest_version is 3
           grep -q '"manifest_version": *3' "$MANIFEST"
-          # Verify host_permissions exist with only textysnippets.vercel.app
-          grep -q 'textysnippets.vercel.app' "$MANIFEST"
+          # Verify host_permissions exist with only texty.algorhytme.site
+          grep -q 'texty.algorhytme.site' "$MANIFEST"
           # Verify no other origins leaked
           ! grep -q 'texty\.app' "$MANIFEST" || (echo "ERROR: texty.app found in manifest" && false)
           # Verify CSP connect-src is restricted
@@ -85,7 +85,7 @@ jobs:
         run: |
           BUILD_DIR="build/chrome-mv3-prod"
           echo "Scanning for remote script URLs..."
-          ! grep -rqP 'https?://[^/]+/(?!textysnippets\.vercel\.app)[a-zA-Z0-9].*\.js' "$BUILD_DIR" --include="*.js" --include="*.html" 2>/dev/null || (echo "ERROR: Remote script URL found" && false)
+          ! grep -rqP 'https?://[^/]+/(?!texty\.algorhytme\.site)[a-zA-Z0-9].*\.js' "$BUILD_DIR" --include="*.js" --include="*.html" 2>/dev/null || (echo "ERROR: Remote script URL found" && false)
           echo "Scanning for eval() usage..."
           ! grep -rq '\beval\s*(' "$BUILD_DIR" --include="*.js" 2>/dev/null || (echo "ERROR: eval() found in built code" && false)
           echo "Scanning for new Function() usage..."
@@ -108,7 +108,7 @@ jobs:
 import json, sys
 m = json.load(sys.stdin)
 assert m.get('manifest_version') == 3, 'manifest_version != 3'
-assert 'textysnippets.vercel.app' in json.dumps(m), 'Missing textysnippets.vercel.app in manifest'
+assert 'texty.algorhytme.site' in json.dumps(m), 'Missing texty.algorhytme.site in manifest'
 print('ZIP manifest check passed')
           "
       - name: Browser Platform Publish

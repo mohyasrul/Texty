@@ -4,7 +4,7 @@ import { ArrowLeft, Mail, HelpCircle, MessageCircle, ExternalLink } from "lucide
 
 export const metadata: Metadata = {
   title: "Support | Texty",
-  description: "Get help with the Texty Chrome Extension — contact us or browse common questions."
+  description: "Get help with the Texty Chrome Extension: contact us or browse common questions."
 }
 
 const SUPPORT_EMAIL = "support@algorhytme.site"

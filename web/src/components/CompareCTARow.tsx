@@ -1,6 +1,5 @@
 "use client"
-
-import { Clock } from 'lucide-react'
+import { CHROME_STORE_URL } from '@/lib/urls'
 
 type Column = {
   key: string
@@ -24,19 +23,20 @@ export default function CompareCTARow({
 }) {
   const handleCTA = (col: Column) => {
     if (col.disabled) return
-// Free plan links to CWS; paid plans → LemonSqueezy checkout
+    // Free plan links to CWS; paid plans → LemonSqueezy checkout
     if (col.key === 'free') {
-      if (col.ctaLink && col.ctaLink !== '#') window.open(col.ctaLink, '_blank')
-      else alert(installReviewMsg)
+      const url = (col.ctaLink && col.ctaLink !== '#') ? col.ctaLink : CHROME_STORE_URL
+      window.open(url, '_blank', 'noopener,noreferrer')
       return
     }
     // Monthly & Lifetime → direct to LemonSqueezy
     if (col.ctaLink && col.ctaLink !== '#') {
-      window.open(col.ctaLink, '_blank')
+      window.open(col.ctaLink, '_blank', 'noopener,noreferrer')
       return
     }
-    // Fallback for sync (disabled) or missing links
-    alert(purchaseReviewMsg)
+    if (col.key !== 'sync') {
+      alert(purchaseReviewMsg)
+    }
   }
 
   return (
@@ -59,7 +59,6 @@ export default function CompareCTARow({
                   : 'border border-sand text-ink/80 hover:bg-cream cursor-pointer'
             }`}
           >
-            {!col.disabled && <Clock className="w-3.5 h-3.5" />}
             {col.cta}
           </button>
         </td>

@@ -63,7 +63,7 @@ export default async function TermsPage({
               <section>
                 <p className="text-lg leading-relaxed text-muted mb-8">
                   Ketentuan Layanan ini mengatur penggunaan Anda atas ekstensi Chrome Texty dan situs web kami
-                  (textysnippets.vercel.app). Dengan mengakses atau menggunakan Texty, Anda menyetujui ketentuan ini.
+                  (texty.algorhytme.site). Dengan mengakses atau menggunakan Texty, Anda menyetujui ketentuan ini.
                 </p>
               </section>
 
@@ -167,7 +167,7 @@ export default async function TermsPage({
               <section>
                 <p className="text-lg leading-relaxed text-muted mb-8">
                   These Terms of Service govern your use of the Texty Chrome extension and our website
-                  (textysnippets.vercel.app). By accessing or using Texty, you agree to these terms.
+                  (texty.algorhytme.site). By accessing or using Texty, you agree to these terms.
                 </p>
               </section>
 

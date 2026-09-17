@@ -1,28 +1,68 @@
-import { Mail, MessageCircle, Headphones, FileText, MessageSquare, ShoppingBag } from 'lucide-react';
-
 export default function Marquee({ dict }: { dict: any }) {
   const items = [
-    { name: "GMAIL", icon: <Mail className="w-4 h-4" /> },
-    { name: "ZENDESK", icon: <Headphones className="w-4 h-4" /> },
-    { name: "WHATSAPP WEB", icon: <MessageCircle className="w-4 h-4" /> },
-    { name: "NOTION", icon: <FileText className="w-4 h-4" /> },
-    { name: "INTERCOM", icon: <MessageSquare className="w-4 h-4" /> },
-    { name: "SHOPIFY", icon: <ShoppingBag className="w-4 h-4" /> },
+    {
+      name: "Gmail",
+      svg: (
+        <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
+          <path d="M24 5.457v13.909c0 .904-.732 1.636-1.636 1.636h-3.819V11.73L12 16.64l-6.545-4.91v9.272H1.636A1.636 1.636 0 0 1 0 19.366V5.457c0-2.023 2.309-3.178 3.927-1.964L12 9.545l8.073-6.052C21.69 2.279 24 3.434 24 5.457z"/>
+        </svg>
+      )
+    },
+    {
+      name: "Zendesk",
+      svg: (
+        <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
+          <path d="M12.983 5.378h8.868L12.983 14.25v-8.872zm0 13.244h-8.87l8.87-8.87v8.87zm-1.966-13.244c0 2.45-1.986 4.436-4.436 4.436s-4.436-1.986-4.436-4.436h8.872zm1.966 0c0-2.45 1.986-4.436 4.436-4.436 2.45 0 4.436 1.986 4.436 4.436h-8.872zM2.145 18.622c0-2.45 1.986-4.436 4.436-4.436s4.436 1.986 4.436 4.436H2.145z"/>
+        </svg>
+      )
+    },
+    {
+      name: "WhatsApp Web",
+      svg: (
+        <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
+          <path d="M17.472 14.382c-.301-.15-1.78-.878-2.056-.979-.276-.1-.477-.15-.678.15-.2.301-.778.979-.954 1.18-.175.2-.351.226-.652.075-.301-.15-1.272-.469-2.423-1.496-.895-.798-1.5-1.784-1.675-2.085-.176-.301-.019-.464.132-.614.136-.135.301-.351.452-.527.15-.175.2-.301.301-.502.1-.2.05-.376-.025-.526-.075-.15-.678-1.634-.929-2.238-.244-.588-.493-.508-.678-.518l-.578-.01c-.2 0-.527.075-.803.376s-1.054 1.03-1.054 2.511c0 1.482 1.079 2.912 1.23 3.113.15.2 2.123 3.242 5.144 4.547.719.311 1.28.497 1.718.636.722.229 1.378.197 1.898.119.58-.088 1.78-.727 2.031-1.43.251-.703.251-1.305.176-1.43-.076-.126-.276-.201-.577-.352zM12.04 21.786h-.002c-1.758 0-3.48-.472-4.989-1.37l-.358-.213-3.708.973.99-3.615-.233-.37a9.816 9.816 0 0 1-1.503-5.233c0-5.424 4.414-9.838 9.84-9.838 2.628 0 5.099 1.024 6.957 2.883a9.78 9.78 0 0 1 2.879 6.957c-.002 5.426-4.417 9.841-9.873 9.841z"/>
+        </svg>
+      )
+    },
+    {
+      name: "Notion",
+      svg: (
+        <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
+          <path d="M4.459 4.208c.746.606 1.026.56 2.428.466l13.215-.793c.28 0 .047-.28-.047-.326L17.86 1.83a2.38 2.38 0 0 0-1.774-.699L2.733 2.11c-.42.047-.513.28-.373.466zm.84 4.526v12.69c0 .7.373.98 1.12.933l13.635-.793c.746-.047.886-.513.886-1.073V7.753c0-.56-.233-.84-.793-.793l-14.055.84c-.606.047-.793.373-.793.934zm12.935.887c.094.42 0 .84-.42.887l-.746.14v8.353c-.373.233-.793.373-1.167.373-.56 0-.84-.187-1.307-.746l-4.76-7.42v7.14l1.4.327c.047.373-.187.793-.653.793l-3.593.233c-.093-.187 0-.606.327-.653l.887-.233V10.74l-1.26-.14c-.093-.373.094-.84.56-.887l3.78-.233 4.993 7.607V10.27l-1.213-.14c-.094-.42.14-.84.606-.887z"/>
+        </svg>
+      )
+    },
+    {
+      name: "Intercom",
+      svg: (
+        <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
+          <path d="M20.672 0H3.328A3.33 3.33 0 0 0 0 3.328v13.344a3.33 3.33 0 0 0 3.328 3.328h1.875v3.48c0 .356.398.57.69.37l4.316-3.85h10.463A3.33 3.33 0 0 0 24 16.672V3.328A3.33 3.33 0 0 0 20.672 0zm-15.04 13.59a1.08 1.08 0 0 1-1.08-1.08V7.49a1.08 1.08 0 0 1 2.16 0v5.02a1.08 1.08 0 0 1-1.08 1.08zm4.448 1.58a1.08 1.08 0 0 1-1.08-1.08V5.91a1.08 1.08 0 0 1 2.16 0v8.18a1.08 1.08 0 0 1-1.08 1.08zm4.448 0a1.08 1.08 0 0 1-1.08-1.08V5.91a1.08 1.08 0 0 1 2.16 0v8.18a1.08 1.08 0 0 1-1.08 1.08zm4.448-1.58a1.08 1.08 0 0 1-1.08-1.08V7.49a1.08 1.08 0 0 1 2.16 0v5.02a1.08 1.08 0 0 1-1.08 1.08z"/>
+        </svg>
+      )
+    },
+    {
+      name: "Shopify",
+      svg: (
+        <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
+          <path d="M19.82 5.093a.925.925 0 0 0-.85-.434c-.11 0-1.89.04-1.89.04s-1.25-1.25-1.53-1.53a.916.916 0 0 0-.69-.27h-.08c-.02 0-.25.03-.61.08-.34-.95-1.01-1.8-2-2.19a3.02 3.02 0 0 0-3.32.74c-.95.95-1.37 2.33-1.36 3.66-1.05.33-1.8.56-1.83.57a.912.912 0 0 0-.61.73l-.86 14.33a.917.917 0 0 0 .91.97h11.96a.917.917 0 0 0 .91-.97l-.86-14.729zm-7.65-2.09c.63.26 1.08.83 1.32 1.48l-2.48.77c.07-.94.49-1.97 1.16-2.25zm.59 4.31l1.8-.56.88 5.76c-.63.2-1.35.34-2.14.43l-.54-5.63zm-4.7 13.9l.77-12.78 3.4-1.05.51 5.38c-.98.14-1.87.42-2.58.82l-.4-1.28-.75.25.47 1.48c-.68.62-1.09 1.42-1.09 2.39 0 1.95 1.58 3.1 3.51 3.1.58 0 1.14-.1 1.63-.29l.34 3.52-5.81-1.54zm3.89-6.32c-1.12 0-1.95-.59-1.95-1.6 0-.63.34-1.23.95-1.65l.39 1.25.75-.24-.44-1.4c.1-.03.2-.05.3-.07l.79 8.24c-.26.06-.52.09-.79.09v-4.62z"/>
+        </svg>
+      )
+    }
   ];
 
   return (
-    <div className="border-y border-sand py-5 overflow-hidden bg-white">
-        <div className="max-w-6xl mx-auto px-6 mb-4 text-center">
-             <p className="text-xs font-mono text-muted tracking-wider uppercase">{dict.title}</p>
-        </div>
-        <div className="marquee-track flex items-center gap-12 whitespace-nowrap opacity-60 hover:opacity-100 transition-opacity duration-500">
-            {[...items, ...items, ...items, ...items].map((item, i) => (
-                <div key={i} className="flex items-center gap-2.5 text-stone-400 grayscale hover:grayscale-0 hover:text-ink transition-all duration-300">
-                    {item.icon}
-                    <span className="text-sm font-display font-semibold tracking-wide">{item.name}</span>
-                </div>
-            ))}
-        </div>
+    <div className="border-y border-sand/70 py-5 overflow-hidden bg-white/60 backdrop-blur-sm">
+      <div className="max-w-6xl mx-auto px-6 mb-3.5 text-center">
+        <p className="text-[11px] font-mono text-muted/80 tracking-widest uppercase">{dict.title}</p>
+      </div>
+      <div className="marquee-track flex items-center gap-14 whitespace-nowrap opacity-75 hover:opacity-100 transition-opacity duration-300">
+        {[...items, ...items, ...items, ...items].map((item, i) => (
+          <div key={i} className="flex items-center gap-2.5 text-stone-500 hover:text-ink transition-colors duration-200 cursor-default">
+            <span className="text-stone-400 group-hover:text-accent">{item.svg}</span>
+            <span className="text-xs font-display font-medium tracking-wide uppercase">{item.name}</span>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

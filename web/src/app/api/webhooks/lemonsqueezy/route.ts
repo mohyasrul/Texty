@@ -205,7 +205,7 @@ export async function POST(request: NextRequest) {
 
         // Determine tier and expires_at
         const SYNC_VARIANT2 = process.env.LEMONSQUEEZY_VARIANT_ID_SYNC
-        let tier2: 'lifetime' | 'pro' = 'pro'
+        const tier2: 'lifetime' | 'pro' = 'pro'
         let expiresAt2: string | null = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString() // Default 30 days
 
         if (SYNC_VARIANT2 && variantId === SYNC_VARIANT2) {

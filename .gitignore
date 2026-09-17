@@ -1,7 +1,21 @@
-﻿konsepv1.md
+konsepv1.md
 konsepv2.md
 node_modules/
 .next/
 .plasmo/
 build/
 dist/
+
+# secrets — defense-in-depth (also covered in subdir .gitignores)
+.env
+.env.*
+!.env.example
+.env.local
+.env.*.local
+
+# AI tools & local scratch
+.claude/
+.continue/
+.kilo/
+.playwright-mcp/
+test.md

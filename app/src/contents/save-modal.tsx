@@ -6,9 +6,10 @@ import { useStorage } from "@plasmohq/storage/hook"
 import { Storage } from "@plasmohq/storage"
 import iconUrl from "data-base64:~assets/icon32.png"
 
-export const config: PlasmoCSConfig = {
+export const config: any = {
   matches: ["<all_urls>"],
   all_frames: false,
+  match_about_blank: true,
   exclude_matches: [
     "https://accounts.google.com/*",
     "https://login.microsoftonline.com/*",

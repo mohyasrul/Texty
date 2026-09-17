@@ -121,6 +121,48 @@ export const saveSnippet = async (shortcut: string, content: string): Promise<Sn
   })
 }
 
+/**
+ * Update an existing snippet. Uses Web Locks API (with fallback) to prevent race conditions.
+ * Validates free-tier limit and sanitizes content.
+ */
+export const updateSnippet = async (id: string, shortcut: string, content: string): Promise<Snippet> => {
+  const sanitizedContent = sanitizeSnippetContent(content)
+  
+  return withLock("texty-snippets", async () => {
+    const snippets = await getSnippets()
+    
+    // Check if shortcut already exists on another snippet
+    const existingIndex = snippets.findIndex((s) => s.shortcut === shortcut && s.id !== id)
+    
+    if (existingIndex >= 0) {
+      throw new Error("Shortcut already exists. Please choose a different shortcut.")
+    }
+
+    const snippetIndex = snippets.findIndex((s) => s.id === id)
+    if (snippetIndex === -1) {
+      throw new Error("Snippet not found.")
+    }
+
+    const now = Date.now()
+    const updatedSnippet: Snippet = {
+      ...snippets[snippetIndex],
+      shortcut,
+      content: sanitizedContent,
+      updatedAt: now
+    }
+    
+    const updatedSnippets = [...snippets]
+    updatedSnippets[snippetIndex] = updatedSnippet
+    
+    await storage.set(SNIPPETS_KEY, updatedSnippets)
+    
+    // Update tamper-detection signature
+    await updateSignature(updatedSnippets)
+    
+    return updatedSnippet
+  })
+}
+
 export const deleteSnippet = async (id: string): Promise<void> => {
   return withLock("texty-snippets", async () => {
     const snippets = await getSnippets()

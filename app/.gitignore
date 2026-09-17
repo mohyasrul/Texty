@@ -32,5 +32,8 @@ dist/
 # plasmo
 .plasmo
 
+# generated secrets
+src/services/api-secret.ts
+
 # typescript
 .tsbuildinfo

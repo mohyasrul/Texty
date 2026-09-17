@@ -6,6 +6,7 @@ import ScrollReveal from '@/components/ScrollReveal';
 import ScrollProgress from '@/components/ScrollProgress';
 import BackToTop from '@/components/BackToTop';
 import CompareCTARow from '@/components/CompareCTARow';
+import { CHROME_STORE_URL } from '@/lib/urls';
 import { getDictionary } from '@/dictionaries/getDictionary';
 import { Locale } from '@/i18n-config';
 
@@ -77,7 +78,7 @@ export default async function ComparePage({
   ];
 
   const columns = [
-    { key: 'free', title: dict.compare.free, price: dict.pricing.freePrice, period: dict.pricing.freePeriod, cta: dict.compare.ctaFree, ctaLink: process.env.NEXT_PUBLIC_CWS_URL || '#', highlight: false },
+    { key: 'free', title: dict.compare.free, price: dict.pricing.freePrice, period: dict.pricing.freePeriod, cta: dict.compare.ctaFree, ctaLink: process.env.NEXT_PUBLIC_CWS_URL || CHROME_STORE_URL, highlight: false },
     { key: 'monthly', title: dict.compare.monthly, price: dict.pricing.monthlyPrice, period: dict.pricing.monthlyPeriod, cta: dict.compare.ctaMonthly, ctaLink: process.env.NEXT_PUBLIC_LS_MONTHLY_URL || '#', highlight: false },
     { key: 'lifetime', title: dict.compare.lifetime, price: dict.pricing.proLifetimePrice, period: dict.pricing.proLifetimePeriod, cta: dict.compare.ctaLifetime, ctaLink: process.env.NEXT_PUBLIC_LS_LIFETIME_URL || '#', highlight: true },
     { key: 'sync', title: dict.compare.sync, price: dict.pricing.proSyncPrice, period: dict.pricing.proSyncPeriod, cta: dict.compare.ctaSync, ctaLink: '#', highlight: false, disabled: true },

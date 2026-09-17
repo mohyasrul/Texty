@@ -1,27 +1,41 @@
 "use client"
-import { useState, useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 
 export default function ScrollProgress() {
-  const [progress, setProgress] = useState(0);
+  const barRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const handleScroll = () => {
+    let ticking = false;
+
+    const updateProgress = () => {
       const scrollTop = window.scrollY;
       const docHeight = document.documentElement.scrollHeight - document.documentElement.clientHeight;
-      const scrollPercent = docHeight > 0 ? (scrollTop / docHeight) * 100 : 0;
-      setProgress(scrollPercent);
+      const progress = docHeight > 0 ? Math.min(Math.max(scrollTop / docHeight, 0), 1) : 0;
+      if (barRef.current) {
+        barRef.current.style.transform = `scaleX(${progress})`;
+      }
+      ticking = false;
     };
+
+    const handleScroll = () => {
+      if (!ticking) {
+        window.requestAnimationFrame(updateProgress);
+        ticking = true;
+      }
+    };
+
     window.addEventListener('scroll', handleScroll, { passive: true });
+    updateProgress();
+
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  if (progress === 0) return null;
-
   return (
-    <div className="fixed top-0 left-0 right-0 z-50 h-[3px]">
+    <div className="fixed top-0 left-0 right-0 z-50 h-[2.5px] pointer-events-none bg-sand/30">
       <div
-        className="h-full bg-accent transition-all duration-150 ease-out rounded-r-full"
-        style={{ width: `${progress}%` }}
+        ref={barRef}
+        className="h-full bg-accent origin-left transition-transform duration-75 ease-out will-change-transform"
+        style={{ transform: 'scaleX(0)' }}
       />
     </div>
   );

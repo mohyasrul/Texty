@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import Link from "next/link"
-import { ArrowLeft, Zap, Keyboard, Search, Undo2, MousePointer2, Settings, Download, Upload, Shield, Sparkles } from "lucide-react"
+import { ArrowLeft, Zap, Keyboard, Search, Undo2, MousePointer2, Settings, Download, Shield, Sparkles } from "lucide-react"
 
 export default function GuidePage() {
   const [activeStep, setActiveStep] = useState(0)

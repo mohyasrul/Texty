@@ -82,4 +82,4 @@ See `STORE_LISTING.md` for submission checklist and testing instructions.
 
 ## License
 
-Proprietary. All rights reserved. See license terms at [textysnippets.vercel.app](https://textysnippets.vercel.app).
+Proprietary. All rights reserved. See license terms at [texty.algorhytme.site](https://texty.algorhytme.site).

@@ -43,7 +43,7 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
       apple: '/icon-192.jpg',
     },
     openGraph: {
-      title: `Texty — ${dict.hero.title1} ${dict.hero.title2}`,
+      title: `Texty · ${dict.hero.title1} ${dict.hero.title2}`,
       description: dict.hero.desc,
       url: WEB_BASE_URL,
       siteName: "Texty",
@@ -59,7 +59,7 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
     },
     twitter: {
       card: "summary_large_image",
-      title: `Texty — ${dict.hero.title1} ${dict.hero.title2}`,
+      title: `Texty · ${dict.hero.title1} ${dict.hero.title2}`,
       description: dict.hero.desc,
       images: ["/og-image.png"],
     },

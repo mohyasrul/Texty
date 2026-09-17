@@ -1,9 +1,11 @@
 "use client"
 import { useState, useEffect } from 'react';
-import { Menu, Globe, Clock } from 'lucide-react';
+import { Menu, Globe } from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
+
+import { CHROME_STORE_URL } from '@/lib/urls';
 
 export default function Navbar({ dict, lang }: { dict: any, lang: string }) {
   const [isScrolled, setIsScrolled] = useState(false);
@@ -12,10 +14,17 @@ export default function Navbar({ dict, lang }: { dict: any, lang: string }) {
   const pathname = usePathname();
 
   useEffect(() => {
+    let ticking = false;
     const handleScroll = () => {
-      setIsScrolled(window.scrollY > 20);
+      if (!ticking) {
+        window.requestAnimationFrame(() => {
+          setIsScrolled(window.scrollY > 15);
+          ticking = false;
+        });
+        ticking = true;
+      }
     };
-    window.addEventListener('scroll', handleScroll);
+    window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
@@ -40,13 +49,8 @@ export default function Navbar({ dict, lang }: { dict: any, lang: string }) {
   }, []);
 
   const handleInstall = () => {
-    const cwsUrl = process.env.NEXT_PUBLIC_CWS_URL
-    if (cwsUrl) {
-      window.open(cwsUrl, '_blank')
-    } else {
-      alert(dict.installReviewMsg)
-    }
-  }
+    window.open(CHROME_STORE_URL, '_blank', 'noopener,noreferrer');
+  };
 
   const navLinks = [
     { href: '#fitur', id: 'fitur', label: dict.features },
@@ -93,8 +97,7 @@ export default function Navbar({ dict, lang }: { dict: any, lang: string }) {
                 <button
                     onClick={handleInstall}
                     title={dict.installTooltip}
-                    className="btn-primary px-5 py-2 bg-ink/80 text-cream text-sm font-medium rounded-md hover:bg-ink transition-colors duration-300 inline-flex items-center gap-1.5 cursor-pointer border-0">
-                    <Clock className="w-3.5 h-3.5" />
+                    className="px-4 py-2 bg-ink text-cream text-sm font-medium rounded-lg hover:bg-ink/90 transition-all duration-200 inline-flex items-center gap-1.5 cursor-pointer shadow-sm">
                     {dict.install}
                 </button>
             </div>
@@ -137,8 +140,7 @@ export default function Navbar({ dict, lang }: { dict: any, lang: string }) {
                   <button
                       onClick={() => { setMenuOpen(false); handleInstall(); }}
                       title={dict.installTooltip}
-                      className="btn-primary px-5 py-2.5 bg-ink/80 text-cream text-sm font-medium rounded-md w-full inline-flex items-center justify-center gap-1.5 cursor-pointer border-0">
-                      <Clock className="w-3.5 h-3.5" />
+                      className="px-4 py-2.5 bg-ink text-cream text-sm font-medium rounded-lg w-full inline-flex items-center justify-center gap-1.5 cursor-pointer shadow-sm">
                       {dict.install}
                   </button>
               </div>

@@ -2,13 +2,15 @@
  * Shared sensitive field detection for content scripts.
  * Used by expander.ts and inline-search.tsx to skip
  * password fields, one-time-code fields, credit-card/payment/autocomplete hints,
- * login/sign-in/checkout/payment forms, and common sensitive domains.
+ * login/sign-in/checkout/payment forms, and login-only paths on sensitive domains.
  */
 
 import type { PlasmoCSConfig } from "plasmo"
 
-export const config: PlasmoCSConfig = {
+export const config: any = {
   matches: ["<all_urls>"],
+  all_frames: true,
+  match_about_blank: true,
   exclude_matches: [
     "https://accounts.google.com/*",
     "https://login.microsoftonline.com/*",
@@ -79,11 +81,43 @@ export function isSensitiveField(target: HTMLElement): boolean {
     if (passwordInputs.length > 0) return true
   }
 
-  // 3. Check sensitive domain
+  // 3. Check sensitive URL paths (login/auth pages only — NOT entire domains)
   try {
-    const hostname = window.location.hostname.toLowerCase()
-    const sensitiveDomains = [
-      "accounts.google.com",
+    const url = window.location.href.toLowerCase()
+    const pathname = window.location.pathname.toLowerCase()
+
+    // Block specific login/auth paths on major platforms
+    // Uses full URL matching to avoid blocking the entire domain
+    const sensitivePaths = [
+      "/login",
+      "/signin",
+      "/signup",
+      "/register",
+      "/auth",
+      "/authenticate",
+      "/verify",
+      "/2fa",
+      "/mfa",
+      "/recover",
+      "/reset-password",
+      "/forgot-password",
+      "/sessions",
+      "/oauth",
+      "/checkout",
+      "/payment",
+      "/billing",
+    ]
+
+    // Check pathname against sensitive paths
+    for (const sp of sensitivePaths) {
+      if (pathname === sp || pathname.startsWith(sp + "/") || pathname.startsWith(sp + "?")) {
+        return true
+      }
+    }
+
+    // Block specific known login URLs (full URL matching)
+    const sensitiveUrls = [
+      "accounts.google.com/signin",
       "login.microsoftonline.com",
       "login.live.com",
       "appleid.apple.com",
@@ -91,13 +125,16 @@ export function isSensitiveField(target: HTMLElement): boolean {
       "secure.login.gov",
       "signin.ebay.com",
       "signin.aws.amazon.com",
+      "github.com/login",
       "github.com/session",
       "facebook.com/login",
+      "facebook.com/recover",
       "twitter.com/i/flow/login",
+      "x.com/i/flow/login",
     ]
 
-    for (const domain of sensitiveDomains) {
-      if (hostname.includes(domain.replace(/\/.*/, ""))) return true
+    for (const su of sensitiveUrls) {
+      if (url.includes(su)) return true
     }
   } catch {
     // Cross-origin iframes may not have access to hostname

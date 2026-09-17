@@ -25,6 +25,10 @@ chrome.runtime.onInstalled.addListener((details) => {
 
   // Open onboarding on first install ONLY (not on update)
   if (details.reason === "install") {
+    // Ensure clean slate: clear residual storage from potential prior installs
+    chrome.storage.local.remove(["texty_snippets", "texty_prefix", "texty_license", "texty_meta",
+      "texty_device_uuid", "texty_device_install_ts", "texty_last_validate"])
+
     chrome.tabs.create({
       url: chrome.runtime.getURL("tabs/onboarding.html")
     })

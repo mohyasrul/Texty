@@ -3,10 +3,9 @@
  * Usage: node scripts/test-activate.js <license-key>
  * 
  * Set ACTIVATE_ENDPOINT env var for custom target:
- *   ACTIVATE_ENDPOINT=https://textysnippets.vercel.app node scripts/test-activate.js TXTY-XXXX-XXXX-XXXX-XXXX
- */
+*   ACTIVATE_ENDPOINT=https://texty.algorhytme.site node scripts/test-activate.js TXTY-XXXX-XXXX-XXXX-XXXX
 
-const BASE = process.env.ACTIVATE_ENDPOINT || 'https://textysnippets.vercel.app'
+const BASE = process.env.ACTIVATE_ENDPOINT || 'https://texty.algorhytme.site'
 const key = process.argv[2]
 
 if (!key) {

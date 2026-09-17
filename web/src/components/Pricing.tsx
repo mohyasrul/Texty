@@ -2,32 +2,29 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Check, Clock } from 'lucide-react';
+import { CHROME_STORE_URL } from '@/lib/urls';
 
 export default function Pricing({ dict }: { dict: any }) {
   const pathname = usePathname();
   const lang = pathname?.split('/')[1] || 'id';
 
   const handleFreeCTA = () => {
-    const cwsUrl = process.env.NEXT_PUBLIC_CWS_URL
-    if (cwsUrl) {
-      window.open(cwsUrl, '_blank')
-    } else {
-      alert(dict.installReviewMsg)
-    }
+    const cwsUrl = process.env.NEXT_PUBLIC_CWS_URL || CHROME_STORE_URL;
+    window.open(cwsUrl, '_blank', 'noopener,noreferrer');
   };
 
   const handleLifetimeCTA = () => {
-    const url = process.env.NEXT_PUBLIC_LS_LIFETIME_URL
-    if (url) window.open(url, '_blank')
+    const url = process.env.NEXT_PUBLIC_LS_LIFETIME_URL;
+    if (url) window.open(url, '_blank');
   };
 
   const handleMonthlyCTA = () => {
-    const url = process.env.NEXT_PUBLIC_LS_MONTHLY_URL
-    if (url) window.open(url, '_blank')
+    const url = process.env.NEXT_PUBLIC_LS_MONTHLY_URL;
+    if (url) window.open(url, '_blank');
   };
 
   const handleSyncCTA = () => {
-    alert(dict.purchaseReviewMsg)
+    // Pro Sync is planned for upcoming release
   };
 
   type FeatureItem = {
@@ -132,37 +129,37 @@ export default function Pricing({ dict }: { dict: any }) {
                 <div
                   className={`rounded-2xl p-7 h-full flex flex-col transition-all duration-300 ${
                     card.highlight
-                      ? 'border-2 border-ink bg-ink text-cream relative overflow-hidden hover:shadow-lg'
-                      : 'border border-sand bg-white hover:border-sand-dark hover:shadow-sm'
+                      ? 'border-2 border-accent bg-white text-ink relative overflow-hidden shadow-lg shadow-accent/5 lg:-translate-y-1'
+                      : 'border border-sand bg-white text-ink hover:border-sand-dark hover:shadow-sm'
                   } ${card.disabled ? 'opacity-60' : ''}`}
                 >
                   {card.popular && (
-                    <div className="absolute top-0 right-0 bg-accent text-white text-[10px] font-mono font-medium px-3 py-1 tracking-wider">
+                    <div className="absolute top-0 right-0 bg-accent text-white text-[10px] font-mono font-semibold px-3 py-1 tracking-wider uppercase rounded-bl-lg">
                       {dict.popular}
                     </div>
                   )}
                   <div>
-                    <span className={`text-xs font-mono tracking-wider ${card.highlight ? 'text-accent' : 'text-muted'}`}>
+                    <span className={`text-xs font-mono tracking-wider ${card.highlight ? 'text-accent font-semibold' : 'text-muted'}`}>
                       {card.title}
                     </span>
                     <div className="mt-3 flex items-baseline gap-1">
-                      <span className="font-display text-4xl font-bold">{card.price}</span>
-                      <span className={`text-sm ${card.highlight ? 'text-stone-400' : 'text-muted'}`}>
+                      <span className="font-display text-4xl font-bold text-ink">{card.price}</span>
+                      <span className="text-sm text-muted">
                         {card.period}
                       </span>
                     </div>
                   </div>
-                  <div className={`h-px my-6 ${card.highlight ? 'bg-stone-700' : 'bg-sand'}`}></div>
+                  <div className={`h-px my-6 ${card.highlight ? 'bg-accent/20' : 'bg-sand'}`}></div>
                   <ul className="space-y-3 flex-1 mb-8">
                     {card.features.map((f, j) => (
                       <li
                         key={j}
-                        className={`flex items-center gap-2.5 text-sm ${card.highlight ? 'text-stone-300' : 'text-muted'}`}
+                        className={`flex items-center gap-2.5 text-sm ${card.highlight ? 'text-ink/90' : 'text-muted'}`}
                       >
-                        <Check className="w-4 h-4 shrink-0" />
+                        <Check className={`w-4 h-4 shrink-0 ${card.highlight ? 'text-accent' : 'text-muted'}`} />
                         <span>
                           {f.emphasized && f.prefix !== undefined ? (
-                            <strong className={card.highlight ? 'text-cream' : 'text-ink'}>{f.prefix} </strong>
+                            <strong className="text-ink font-semibold">{f.prefix} </strong>
                           ) : f.prefix ? (
                             <>{f.prefix} </>
                           ) : null}
@@ -171,22 +168,21 @@ export default function Pricing({ dict }: { dict: any }) {
                       </li>
                     ))}
                   </ul>
-                  <p className={`text-xs mb-4 ${card.highlight ? 'text-stone-500' : 'text-muted/60'}`}>
+                  <p className="text-xs mb-4 text-muted/70">
                     {card.desc}
                   </p>
                   <button
                     onClick={card.onClick}
                     disabled={card.disabled}
-                    title={card.onClick === handleFreeCTA ? dict.installReviewMsg : dict.purchaseReviewMsg}
-                    className={`w-full py-3 rounded-lg font-medium transition-colors duration-200 text-sm inline-flex items-center justify-center gap-1.5 ${
+                    className={`w-full py-3 rounded-lg font-medium transition-all duration-200 text-sm inline-flex items-center justify-center gap-1.5 ${
                       card.highlight
-                        ? 'bg-accent/80 text-white hover:bg-accent cursor-pointer'
+                        ? 'bg-accent text-white hover:bg-accent/90 shadow-sm cursor-pointer'
                         : card.disabled
                           ? 'border border-sand text-ink opacity-50 cursor-not-allowed'
-                          : 'border border-sand text-ink/80 hover:bg-cream cursor-pointer'
+                          : 'border border-sand text-ink/80 hover:bg-cream hover:text-ink cursor-pointer'
                     }`}
                   >
-                    <Clock className="w-3.5 h-3.5" />
+                    {card.disabled && <Clock className="w-3.5 h-3.5" />}
                     {card.btn}
                   </button>
                 </div>
